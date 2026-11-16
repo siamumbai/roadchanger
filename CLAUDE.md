@@ -35,7 +35,7 @@
   - Apmales: `#E0CCA4`, headera apakšlīnija `#EAD9B8`
   - Pieklusinātais teksts: `#6B5035`, `#7A5C38`
   - Footer fons: `#1E1810`, footer augšlīnija `#3D3020`
-- Sekciju paddings desktopā: `5rem 3rem`. Footer: `padding: 2rem 3rem; margin: 0` (tieši pēc booking sadaļas, bez baltas atstarpes apakšā).
+- Sekciju paddings desktopā: `5rem 3rem`. Get in touch sadaļa (visās lapās ar formu): `padding: 5rem 2rem`, iekšējais `max-width: 1158px` (2026-11-16, lai sakrīt ar /rozes/ kolāžas malu). Footer: `padding: 2rem 3rem; margin: 0` (tieši pēc booking sadaļas, bez baltas atstarpes apakšā).
 - Lapām ir `zoom: 0.9` (vienāds visās lapās — main, dj, fire, arfa, rozes).
 - Kartiņu stils: noapaļoti stūri (8–12px), `border: 0.5px solid #E0CCA4`, viegla ēna `rgba(44,36,22,~0.07)`.
 - Media query lūzumpunkti: `768px` (un vietām `480px`).
@@ -44,7 +44,7 @@
 
 - `/` — galvenā lapa. Hero ("DJ. Saxophone. One performance.", hero.jpg, "Riga, Latvia") → **Seven experiences** (DJ with live saxophone → WATCH VIDEO uz /dj/; Roadchanger Fire Show → /fire/; Live Harp; Piano lounge) → **My Creative Collaborators** (Live Roses; Live Eyes; Live Painting; kartiņām ciparu nav, tagi datorā piespiesti pie apakšas; Live Harp un Live Roses bez tagiem, ar SEE MORE pogu: Live Harp → /arfa/, Live Roses → /rozes/) → **Need Sound and Lights?** (SEE MORE → /lights/) → brūnā svītra → **The artist** (Emīls Ašmanis aka DJ Roadchanger, about.jpg) → **Get in touch** (tumšā sadaļa) → footer.
 - `/arfa/` — Live Harp lapa: augšā "Live Performance" + virsraksts kā /dj/, tad 7 bilžu kolāža (`arfa1`–`arfa4`, `arfa6`–`arfa8`; tas pats `.rz-grid` kā /rozes/), zem bildēm virsraksts, apraksts un "Tech Rider" poga → /rider/, sava Get in touch sadaļa, ir sitemap un `llms.txt`.
-- `/rozes/` — Live Roses lapa: augšā "Live Performance" + virsraksts kā /dj/, tad 13 bilžu kolāža (`rozes1.jpg`–`rozes13.jpg`; CSS grid `.rz-grid`, telefonam savs izkārtojums), zem bildēm virsraksts un apraksts, sava Get in touch sadaļa. Ir sitemap un `llms.txt`.
+- `/rozes/` — Live Roses lapa: augšā plata bilde `rozes14.jpg` (tumšs fons, bilde pabīdīta pa labi) ar "LIVE / ROSES" divās rindās kreisajā pusē (h1), kolāža uzreiz zem tās; tad 13 bilžu kolāža (`rozes1.jpg`–`rozes13.jpg`; CSS grid `.rz-grid`, telefonam savs izkārtojums), zem bildēm virsraksts un apraksts, sava Get in touch sadaļa. Ir sitemap un `llms.txt`.
 - `/dj/` — DJ lapa ("DJ Set with Saxophone", video, "Tech Rider" poga → /rider/, sava Get in touch sadaļa).
 - `/fire/` — fire show lapa (6 bilžu režģis + lielā bilde `bigfire1.jpg`, Get in touch).
 - `/rider/` — "Technical Rider": headeris tikai ar Roadchanger logo (→ /), virsraksts, bilde `rider1.jpg`, zem bildes centrēts "If you have any questions please call +371 20031578" (zvanāms `tel:` links).
@@ -75,7 +75,7 @@ Logo "Roadchanger" → `/` · DJ sets → `/dj/` · Fire show → `/fire/` · Ab
 
 ## Bildes (`roadchanger/images/` mape)
 
-hero.jpg · ddj1.jpg · m-ddj1.1.jpg · m-ddj1.2.jpg · ddj2.jpg · fire1.jpg · fire3.jpg · piano1.jpg · piano2.jpg · characters1.jpg · characters2.jpg · eyes1.jpg · eyes2.jpg · paint1.jpg · paint2.jpg · harp1.jpg · harp2.jpg · rozes1.jpg–rozes13.jpg · arfa1.jpg–arfa8.jpg · about.jpg · rider1.jpg · bigfire1.jpg
+hero.jpg · ddj1.jpg · m-ddj1.1.jpg · m-ddj1.2.jpg · ddj2.jpg · fire1.jpg · fire3.jpg · piano1.jpg · piano2.jpg · characters1.jpg · characters2.jpg · eyes1.jpg · eyes2.jpg · paint1.jpg · paint2.jpg · harp1.jpg · harp2.jpg · rozes1.jpg–rozes14.jpg · arfa1.jpg–arfa8.jpg · about.jpg · rider1.jpg · bigfire1.jpg
 Jaunām bildēm nosaukumus dod lietotājs — vienmēr pajautā vai apstiprini precīzu faila nosaukumu.
 
 ## SEO un AI redzamība (uzlikts 2026-08-26)
