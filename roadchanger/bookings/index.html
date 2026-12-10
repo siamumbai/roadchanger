@@ -103,10 +103,6 @@
     .row.on .box::after { opacity: 1; }
     .row input:focus-visible + .box { outline: 2px solid #B07320; outline-offset: 2px; }
     .name { font-size: 1.02rem; line-height: 1.4; }
-    /* Paskaidrojums zem pozīcijas ar atlaidi: pelēks; kad nosacījums izpildīts — brūns ar ✓ */
-    .hint { display: block; font-size: 0.82rem; color: #A8916E; margin-top: 0.15rem; line-height: 1.4; }
-    .hint.active { color: #B07320; }
-    .hint.active::before { content: '✓ '; }
     .price { font-size: 1.02rem; white-space: nowrap; text-align: right; font-variant-numeric: tabular-nums; }
     .price .old { color: #A8916E; text-decoration: line-through; margin-right: 0.5rem; font-size: 0.9rem; }
     .row.on .price .now { color: #B07320; font-weight: 700; }
@@ -475,13 +471,6 @@
           row.classList.toggle('off', !allowed);
           row.querySelector('.old').textContent = p !== (Number(it.price) || 0) ? fmt(Number(it.price) || 0) : '';
           row.querySelector('.now').textContent = fmt(p);
-          // Paskaidrojums: brūns ar ✓, ja variācija piemērojas; paslēpts, ja tā vairs nevar piemēroties
-          // (šī pozīcija atķeksēta pirmā, otra — vēlāk).
-          row.querySelectorAll('.hint').forEach(h => {
-            const id = h.dataset.id;
-            h.classList.toggle('active', before(id, it.id));
-            h.hidden = on && ticked(id) && !before(id, it.id);
-          });
           if (on) t += p;
         }
         sum.textContent = fmt(t);
@@ -506,16 +495,6 @@
             box.appendChild(row);
           }
           wrap.appendChild(box);
-        }
-        // Zem pozīcijas ar variāciju: "Kopā ar <cita pozīcija> — <cena>"
-        const nameOf = new Map(items.map(i => [i.id, i.name]));
-        for (const it of items) {
-          for (const [id, v] of Object.entries(it.with || {})) {
-            if (!nameOf.has(id) || id === it.id || typeof v !== 'number') continue;
-            const h = el('span', 'hint', `Kopā ar ${nameOf.get(id)} — ${fmt(v)}`);
-            h.dataset.id = id;
-            rows.get(it.id).querySelector('.name').appendChild(h);
-          }
         }
         for (const id of [...order]) if (!rows.has(id)) untick(id);
         if (!items.length) wrap.appendChild(el('div', 'calc-empty', '—'));
