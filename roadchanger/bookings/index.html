@@ -139,16 +139,23 @@
     .prof-actions { display: flex; gap: 0.5rem; justify-content: flex-end; flex-wrap: wrap; margin-top: 0.4rem; }
 
     /* ---------- Admin: profils ---------- */
+    /* 3 kolonnas visā ekrāna platumā: Profils (šaurs, kreisajā) | Cenas + Karte (plats) | Klients redz (labajā malā) */
     .admin-wrap {
-      max-width: 78rem; margin: 0 auto; padding: clamp(1.5rem, 4vw, 3rem) 2rem 4rem;
-      display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 2.5rem; align-items: start;
+      padding: clamp(1.5rem, 4vw, 3rem) 3rem 4rem;
+      display: grid; gap: 2.5rem; align-items: start;
+      grid-template-columns: minmax(16rem, 22rem) minmax(0, 1fr) minmax(20rem, 26rem);
+      grid-template-areas: "side main prev";
     }
+    .p-side { grid-area: side; position: sticky; top: 6rem; }
+    .p-main { grid-area: main; min-width: 0; }
+    .p-side .p-field { grid-template-columns: minmax(0, 1fr) auto; gap: 0.35rem 0.6rem; }
+    .p-side .p-field label { grid-column: 1 / -1; }
     .a-head { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; margin-bottom: 1rem; }
     .a-title { font-family: 'Libre Baskerville', Georgia, serif; font-size: clamp(1.3rem, 2.4vw, 1.6rem); font-weight: 700; }
     .save-state { font-size: 0.82rem; color: #A8916E; }
     .save-state.err { color: #A33A2A; }
     .a-block { margin-bottom: 2.5rem; }
-    .a-preview { position: sticky; top: 6rem; }
+    .a-preview { grid-area: prev; position: sticky; top: 6rem; }
 
     .p-card {
       background: #fff; border: 0.5px solid #E0CCA4; border-radius: 12px;
@@ -223,8 +230,12 @@
       box-shadow: 0 4px 18px rgba(44, 36, 22, 0.2);
     }
 
+    @media (max-width: 1250px) {
+      .admin-wrap { grid-template-columns: minmax(0, 1fr) minmax(18rem, 24rem); grid-template-rows: auto 1fr; grid-template-areas: "side prev" "main prev"; }
+      .p-side { position: static; max-width: 30rem; }
+    }
     @media (max-width: 1000px) {
-      .admin-wrap { grid-template-columns: minmax(0, 1fr); }
+      .admin-wrap { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; grid-template-areas: "side" "main" "prev"; }
       .a-preview { position: static; }
     }
     @media (max-width: 768px) {
@@ -303,7 +314,7 @@
       <button class="nav-user" data-logout>Iziet</button>
     </nav>
     <div class="admin-wrap">
-      <div>
+      <div class="p-side">
         <div class="a-block">
           <div class="a-head"><h2 class="a-title">Profils</h2></div>
           <div class="p-card">
@@ -326,7 +337,9 @@
             <div class="p-meta" id="p-meta"></div>
           </div>
         </div>
+      </div>
 
+      <div class="p-main">
         <div class="a-block">
           <div class="a-head">
             <h2 class="a-title">Cenas</h2>

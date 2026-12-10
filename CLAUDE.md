@@ -208,6 +208,7 @@ un pastāvīgs, īsinājums ir redirect. Abi noved uz to pašu profilu.
 - **Cena pēc atķeksēšanas SECĪBAS (lietotāja lēmums 2026-12-10):** pirmā atķeksētā pozīcija maksā pamatcenu; katrai nākamajai — tās variācija, ja tā otra pozīcija atķeksēta PIRMS tās (vairākām — mazākā). Saites abos virzienos atļautas, atlaide nekad divreiz. Piem. DJ pirmais 600 → Sax 200; Sax pirmais 500 → DJ 300 (abos gadījumos 800).
 - **Karte** (Admin, zem Cenām): tabula — rindā pozīcija, kolonnā "Ja pirms tam atķeksēts:" cita pozīcija, šūnā cena (`with[citsId]`), tukša = pamatcena.
 - **Paskaidrojums "Kopā ar …" NOŅEMTS pēc lietotāja lūguma (2026-12-10)** — klients redz tikai pārsvītroto veco cenu un jauno cenu. Neatjaunot.
+- **Profila izkārtojums (2026-12-10):** 3 kolonnas visā ekrāna platumā — Profils šaurs kreisajā (16–22rem), Cenas + Karte platas vidū, "Klients redz" pie labās malas (20–26rem, sticky). ≤1250px: Profils + Cenas kreisajā, Klients redz labajā; ≤1000px: viss vienā kolonnā.
 - **Dublēšana:** parolei klāt cipars — `kazas` → `kazas2`; vēlreiz → `kazas3`; ja `kazas2` pārdēvēts, nākamais atkal `kazas2` (pirmais brīvais). Kopē cenas un piezīmi.
 - **Saite ar paroli:** `roadchanger.com/bookings#parole` atver kalkulatoru uzreiz. Parole pēc ieejas tiek noņemta no adreses joslas. Paroles nav reģistrjutīgas.
 - Dati (h = sha256('bk:'+parole)): `bkKeys/{h}` = { pw, note, at } (tikai admins); `bkOffers/{h}` = { groups: [{ id, title, items: [{ id, name, price, with: { citsId: cena }, withOther }] }], updatedAt };
