@@ -103,6 +103,10 @@
     .row.on .box::after { opacity: 1; }
     .row input:focus-visible + .box { outline: 2px solid #B07320; outline-offset: 2px; }
     .name { font-size: 1.02rem; line-height: 1.4; }
+    /* Paskaidrojums zem pozīcijas ar atlaidi: pelēks; kad nosacījums izpildīts — brūns ar ✓ */
+    .hint { display: block; font-size: 0.82rem; color: #A8916E; margin-top: 0.15rem; line-height: 1.4; }
+    .hint.active { color: #B07320; }
+    .hint.active::before { content: '✓ '; }
     .price { font-size: 1.02rem; white-space: nowrap; text-align: right; font-variant-numeric: tabular-nums; }
     .price .old { color: #A8916E; text-decoration: line-through; margin-right: 0.5rem; font-size: 0.9rem; }
     .row.on .price .now { color: #B07320; font-weight: 700; }
@@ -443,6 +447,7 @@
           row.classList.toggle('off', !allowed);
           row.querySelector('.old').textContent = p !== (Number(it.price) || 0) ? fmt(Number(it.price) || 0) : '';
           row.querySelector('.now').textContent = fmt(p);
+          row.querySelectorAll('.hint').forEach(h => h.classList.toggle('active', sel.has(h.dataset.id)));
           if (on) t += p;
         }
         sum.textContent = fmt(t);
@@ -452,6 +457,7 @@
         if (reset) sel.clear();
         wrap.innerHTML = '';
         items = []; rows.clear();
+        const hintsFor = [];
         for (const g of cfg.groups || []) {
           if (!g.items || !g.items.length) continue;
           const box = el('div', 'group');
@@ -461,6 +467,7 @@
             const row = el('label', 'row');
             row.innerHTML = '<input type="checkbox" /><span class="box"></span><span class="name"></span><span class="price"><span class="old"></span><span class="now"></span></span>';
             row.querySelector('.name').textContent = it.name;
+            hintsFor.push([it, row]);
             const cb = row.querySelector('input');
             cb.addEventListener('change', () => { cb.checked ? sel.add(it.id) : sel.delete(it.id); update(); });
             rows.set(it.id, row);
@@ -469,6 +476,16 @@
           wrap.appendChild(box);
         }
         eff = effectiveWith(items);
+        // Zem pozīcijas ar atlaidi: "Kopā ar <cita pozīcija> — <cena>"
+        const nameOf = new Map(items.map(i => [i.id, i.name]));
+        for (const [it, row] of hintsFor) {
+          for (const [id, v] of Object.entries(eff.get(it.id) || {})) {
+            if (!nameOf.has(id) || typeof v !== 'number') continue;
+            const h = el('span', 'hint', `Kopā ar ${nameOf.get(id)} — ${fmt(v)}`);
+            h.dataset.id = id;
+            row.querySelector('.name').appendChild(h);
+          }
+        }
         for (const id of [...sel]) if (!rows.has(id)) sel.delete(id);
         if (!items.length) wrap.appendChild(el('div', 'calc-empty', '—'));
         update();
