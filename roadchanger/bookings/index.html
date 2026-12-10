@@ -220,6 +220,7 @@
     }
     .map-in::placeholder { color: #D8C6A6; }
     .map-in:focus { outline: none; border-color: #B07320; }
+    .map-diff { display: block; font-size: 0.72rem; color: #B07320; margin-top: 0.2rem; min-height: 1em; font-variant-numeric: tabular-nums; }
     td.set .map-in { border-color: #B07320; background: #FDF5E6; color: #B07320; font-weight: 700; }
     .add-link { color: #B07320; font-size: 0.88rem; padding: 0.6rem 0 0; letter-spacing: 0.03em; }
     .add-link:hover { text-decoration: underline; }
@@ -1033,15 +1034,25 @@
           inp.placeholder = String(Number(r.price) || 0);
           inp.dataset.baseFor = r.id;
           inp.title = `${nm(r)}, ja pirms tam atķeksēts ${nm(c)}`;
+          // Zem šūnas starpība pret pamatcenu, piem. "−200".
+          const diff = el('span', 'map-diff');
+          diff.dataset.diffFor = r.id;
+          const showDiff = () => {
+            const d = inp.value === '' ? 0 : Number(inp.value) - (Number(r.price) || 0);
+            diff.textContent = d ? (d < 0 ? '−' : '+') + new Intl.NumberFormat('lv-LV').format(Math.abs(d)) : '';
+          };
+          diff.update = showDiff;
           const v = (r.with || {})[c.id];
           if (typeof v === 'number') { inp.value = v; td.classList.add('set'); }
+          showDiff();
           inp.addEventListener('input', () => {
             r.with = { ...(r.with || {}) };
             if (inp.value === '') delete r.with[c.id]; else r.with[c.id] = Number(inp.value);
             td.classList.toggle('set', inp.value !== '');
+            showDiff();
             save();
           });
-          td.append(inp);
+          td.append(inp, diff);
           tr.append(td);
         }
         tb.append(tr);
@@ -1051,6 +1062,7 @@
     function updateMapBase(it) {
       document.querySelectorAll(`#map [data-base-id="${it.id}"]`).forEach(e => { e.textContent = fmt(Number(it.price) || 0); });
       document.querySelectorAll(`#map [data-base-for="${it.id}"]`).forEach(e => { e.placeholder = String(Number(it.price) || 0); });
+      document.querySelectorAll(`#map [data-diff-for="${it.id}"]`).forEach(e => e.update());
     }
 
     // Izdzēstas pozīcijas izņem arī no citu pozīciju noteikumiem.
