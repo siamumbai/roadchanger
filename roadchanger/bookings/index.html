@@ -37,6 +37,8 @@
     .btn { display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; padding: 0.75rem 1.25rem; border-radius: 8px; font-size: 0.9rem; letter-spacing: 0.04em; white-space: nowrap; }
     .btn-dark { background: #2C2416; color: #F5ECD8; }
     .btn-dark:hover { background: #3D3020; }
+    .btn-brown { background: #B07320; color: #fff; }
+    .btn-brown:hover { background: #9A6418; }
     .btn-line { border: 0.5px solid #E0CCA4; background: #fff; }
     .btn-line:hover { border-color: #B07320; }
     .btn-sm { padding: 0.45rem 0.85rem; font-size: 0.82rem; }
@@ -46,13 +48,16 @@
 
     /* ---------- Headeris (kā /rider/) ---------- */
     nav {
-      display: flex; align-items: center; justify-content: space-between; gap: 1rem;
+      display: flex; align-items: center; gap: clamp(1rem, 3vw, 2.5rem);
       padding: 1.25rem 3rem; background: #FFFBF5;
       border-bottom: 0.5px solid #EAD9B8;
       position: sticky; top: 0; z-index: 100;
     }
     .nav-logo { font-family: 'Libre Baskerville', Georgia, serif; font-size: 16px; font-weight: 700; letter-spacing: 0.08em; color: #2C2416; text-transform: uppercase; text-decoration: none; }
-    .nav-right { display: flex; align-items: center; gap: 1rem; font-size: 0.85rem; color: #7A5C38; }
+    .nav-title { font-size: 14px; letter-spacing: 0.05em; color: #8A6840; }
+    .nav-back { font-size: 14px; color: #8A6840; }
+    .nav-back:hover { color: #B07320; }
+    .nav-user { margin-left: auto; font-size: 13px; color: #8A6840; text-decoration: underline; text-underline-offset: 3px; }
 
     /* ---------- Cenu tabula ---------- */
     .prices-section { max-width: 40rem; margin: 0 auto; padding: clamp(2rem, 5vw, 3.5rem) 2rem 4rem; }
@@ -114,7 +119,26 @@
     .contact a { color: #B07320; text-decoration: none; font-weight: 400; }
     .contact a:hover { text-decoration: underline; }
 
-    /* ---------- Admin ---------- */
+    /* ---------- Admin: profilu saraksts (kā /scenarijs/ projekti) ---------- */
+    .wrap { padding: 2.5rem 3rem 4rem; max-width: 72rem; margin: 0 auto; }
+    .wrap-head { display: flex; align-items: center; gap: 1rem; margin-bottom: 1.25rem; }
+    .wrap-head h1 { font-family: 'Libre Baskerville', Georgia, serif; font-size: clamp(1.4rem, 2.2vw, 1.8rem); font-weight: 400; }
+    .new-form { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr) auto; gap: 0.5rem; max-width: 46rem; }
+    .new-msg { font-size: 0.85rem; min-height: 1.2em; margin: 0.5rem 0 1.25rem; color: #A33A2A; }
+    .profiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(20rem, 1fr)); gap: 1.25rem; }
+    .empty { color: #7A5C38; font-size: 0.95rem; }
+    .prof {
+      background: #fff; border: 0.5px solid #E0CCA4; border-radius: 12px;
+      box-shadow: 0 4px 18px rgba(44, 36, 22, 0.07); padding: 1.3rem 1.4rem;
+      display: flex; flex-direction: column; gap: 0.6rem;
+    }
+    .prof h2 { font-family: 'Libre Baskerville', Georgia, serif; font-size: 1.15rem; font-weight: 400; overflow-wrap: anywhere; }
+    .prof-note { font-size: 0.92rem; color: #2C2416; }
+    .p-link { font-size: 0.8rem; color: #7A5C38; word-break: break-all; }
+    .p-meta { font-size: 0.8rem; color: #A8916E; }
+    .prof-actions { display: flex; gap: 0.5rem; justify-content: flex-end; flex-wrap: wrap; margin-top: 0.4rem; }
+
+    /* ---------- Admin: profils ---------- */
     .admin-wrap {
       max-width: 78rem; margin: 0 auto; padding: clamp(1.5rem, 4vw, 3rem) 2rem 4rem;
       display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 2.5rem; align-items: start;
@@ -123,9 +147,22 @@
     .a-title { font-family: 'Libre Baskerville', Georgia, serif; font-size: clamp(1.3rem, 2.4vw, 1.6rem); font-weight: 700; }
     .save-state { font-size: 0.82rem; color: #A8916E; }
     .save-state.err { color: #A33A2A; }
-    .a-block { margin-bottom: 3rem; }
+    .a-block { margin-bottom: 2.5rem; }
     .a-preview { position: sticky; top: 6rem; }
-    .a-note { font-size: 0.85rem; color: #7A5C38; line-height: 1.6; margin-bottom: 1rem; }
+
+    .p-card {
+      background: #fff; border: 0.5px solid #E0CCA4; border-radius: 12px;
+      box-shadow: 0 4px 18px rgba(44, 36, 22, 0.07); padding: 1.1rem 1.2rem;
+      display: flex; flex-direction: column; gap: 0.75rem;
+    }
+    .p-field { display: grid; grid-template-columns: 5.5rem minmax(0, 1fr) auto; gap: 0.6rem; align-items: center; }
+    .p-field label { font-size: 0.82rem; color: #7A5C38; }
+    .p-msg { font-size: 0.85rem; color: #A33A2A; }
+    .p-msg:empty { display: none; }
+    .p-row { display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap; }
+    .p-row .p-link { flex: 1 1 14rem; }
+    .danger-zone { margin-top: 1rem; }
+    .del-link { font-size: 0.85rem; color: #A33A2A; text-decoration: underline; text-underline-offset: 3px; }
 
     .ed-group {
       background: #fff; border: 0.5px solid #E0CCA4; border-radius: 12px;
@@ -156,19 +193,6 @@
     .add-link { color: #B07320; font-size: 0.88rem; padding: 0.6rem 0 0; letter-spacing: 0.03em; }
     .add-link:hover { text-decoration: underline; }
 
-    .pw-form { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr) auto; gap: 0.5rem; margin-bottom: 0.5rem; }
-    .pw-msg { font-size: 0.85rem; min-height: 1.2em; margin-bottom: 0.75rem; color: #A33A2A; }
-    .pw-list { background: #fff; border: 0.5px solid #E0CCA4; border-radius: 12px; box-shadow: 0 4px 18px rgba(44, 36, 22, 0.07); overflow: hidden; }
-    .pw-item { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.75rem; align-items: center; padding: 0.9rem 1rem; }
-    .pw-item + .pw-item { border-top: 0.5px solid #F1E6D0; }
-    .pw-main { min-width: 0; }
-    .pw-pw { font-weight: 700; word-break: break-all; }
-    .pw-note { color: #2C2416; margin-left: 0.4rem; }
-    .pw-meta { font-size: 0.8rem; color: #A8916E; margin-top: 0.2rem; }
-    .pw-link { font-size: 0.8rem; color: #7A5C38; margin-top: 0.2rem; word-break: break-all; }
-    .pw-actions { display: flex; gap: 0.35rem; align-items: center; }
-    .pw-empty { padding: 1rem; color: #A8916E; font-size: 0.9rem; }
-
     .toast {
       position: fixed; left: 50%; bottom: 1.5rem; transform: translateX(-50%); z-index: 300;
       background: #2C2416; color: #F5ECD8; padding: 0.7rem 1.1rem; border-radius: 8px; font-size: 0.88rem;
@@ -185,13 +209,16 @@
       .row { padding: 0.95rem 1rem; gap: 0.75rem; }
       .group-title { padding: 1rem 1rem 0.4rem; }
       .total { padding: 1.1rem 1rem; }
+      .wrap { padding: 1.5rem 1rem 3rem; }
+      .new-form { grid-template-columns: minmax(0, 1fr); }
+      .profiles { grid-template-columns: minmax(0, 1fr); }
       .admin-wrap { padding: 1.5rem 1rem 3rem; }
       .ed-group { padding: 0.75rem; }
       .ed-line { flex-wrap: wrap; }
       .ed-line .f-name { flex-basis: 100%; }
       .money { flex: 1 1 auto; }
-      .pw-form { grid-template-columns: minmax(0, 1fr); }
-      .pw-item { grid-template-columns: minmax(0, 1fr); }
+      .p-field { grid-template-columns: minmax(0, 1fr) auto; }
+      .p-field label { grid-column: 1 / -1; }
     }
   </style>
 </head>
@@ -212,7 +239,7 @@
     </div>
   </div>
 
-  <!-- Klienta skats: cenu kalkulators -->
+  <!-- Klienta skats: sava profila cenu kalkulators -->
   <div id="client" hidden>
     <nav>
       <a href="/" class="nav-logo">Roadchanger</a>
@@ -224,17 +251,58 @@
     </div>
   </div>
 
-  <!-- Admin (parole tā pati, kas /scenarijs/ adminam) -->
+  <!-- Admin: profilu saraksts (parole tā pati, kas /scenarijs/ adminam) -->
   <div id="admin" hidden>
     <nav>
       <a href="/bookings/" class="nav-logo">Roadchanger</a>
-      <div class="nav-right">
-        <span>Admin</span>
-        <button class="btn btn-line btn-sm" id="logout">Iziet</button>
-      </div>
+      <span class="nav-title">Cenas · Admin</span>
+      <button class="nav-user" data-logout>Iziet</button>
+    </nav>
+    <main class="wrap">
+      <div class="wrap-head"><h1>Profili</h1></div>
+      <form class="new-form" id="new-form">
+        <input class="field" id="new-pw" placeholder="Parole" autocomplete="off" />
+        <input class="field" id="new-note" placeholder="Piezīme (piem. klienta vārds)" autocomplete="off" />
+        <button class="btn btn-brown" type="submit" id="new-btn">+ Jauns profils</button>
+      </form>
+      <div class="new-msg" id="new-msg"></div>
+      <div class="profiles" id="profiles"></div>
+      <p class="empty" id="profiles-empty" hidden>Vēl nav neviena profila.</p>
+    </main>
+  </div>
+
+  <!-- Admin: viens profils -->
+  <div id="profile" hidden>
+    <nav>
+      <a href="/bookings/" class="nav-logo">Roadchanger</a>
+      <button class="nav-back" id="back-btn">← Profili</button>
+      <button class="nav-user" data-logout>Iziet</button>
     </nav>
     <div class="admin-wrap">
       <div>
+        <div class="a-block">
+          <div class="a-head"><h2 class="a-title">Profils</h2></div>
+          <div class="p-card">
+            <div class="p-field">
+              <label for="p-pw">Parole</label>
+              <input class="field" id="p-pw" autocomplete="off" />
+              <button class="btn btn-dark btn-sm" id="p-pw-save" hidden>Mainīt</button>
+            </div>
+            <div class="p-msg" id="p-msg"></div>
+            <div class="p-field">
+              <label for="p-note">Piezīme</label>
+              <input class="field" id="p-note" placeholder="piem. klienta vārds" autocomplete="off" />
+              <span></span>
+            </div>
+            <div class="p-row">
+              <span class="p-link" id="p-link"></span>
+              <button class="btn btn-line btn-sm" id="p-copy">Kopēt saiti</button>
+              <button class="btn btn-line btn-sm" id="p-dup">Dublēt</button>
+            </div>
+            <div class="p-meta" id="p-meta"></div>
+          </div>
+        </div>
+
         <div class="a-block">
           <div class="a-head">
             <h2 class="a-title">Cenas</h2>
@@ -242,18 +310,7 @@
           </div>
           <div id="editor"></div>
           <button class="btn btn-line btn-sm" id="add-group">+ Grupa</button>
-        </div>
-
-        <div class="a-block">
-          <div class="a-head"><h2 class="a-title">Paroles</h2></div>
-          <p class="a-note">Katrai parolei sava saite — klients to atver un uzreiz redz cenas. Izdzēšot paroli, tā vairs neatver lapu.</p>
-          <form class="pw-form" id="pw-form">
-            <input class="field" id="pw-new" placeholder="Parole" autocomplete="off" />
-            <input class="field" id="pw-note" placeholder="Piezīme (piem. klienta vārds)" autocomplete="off" />
-            <button class="btn btn-dark" type="submit" id="pw-add">Pievienot</button>
-          </form>
-          <div class="pw-msg" id="pw-msg"></div>
-          <div class="pw-list" id="pw-list"></div>
+          <div class="danger-zone" id="p-del-zone"></div>
         </div>
       </div>
 
@@ -270,7 +327,7 @@
     import { initializeApp } from 'https://www.gstatic.com/firebasejs/12.19.0/firebase-app.js';
     import { getAuth, onAuthStateChanged, signInAnonymously, signOut } from 'https://www.gstatic.com/firebasejs/12.19.0/firebase-auth.js';
     import {
-      getFirestore, doc, getDoc, setDoc, deleteDoc, collection, query, where, getDocs, onSnapshot, writeBatch, serverTimestamp
+      getFirestore, doc, getDoc, setDoc, updateDoc, deleteDoc, collection, query, where, getDocs, onSnapshot, writeBatch, serverTimestamp
     } from 'https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore.js';
 
     // Tas pats Firebase projekts, kas /kalendars/ un /scenarijs/.
@@ -290,7 +347,7 @@
     const ADMIN_HASH = '2cceff1b340a228b9ab9d09a3eda94cea5e4810336158636e7dd0768cba302ea';
     const SITE = 'https://roadchanger.com/bookings#';
 
-    // Sākuma cenas (no lietotāja ziņām). Ieliek datubāzē, kad admins pirmo reizi atver lapu.
+    // Sākuma cenas jaunam profilam (no lietotāja ziņām), ja nav vecā kopīgā parauga bkConfig/main.
     const DEFAULT_CFG = {
       groups: [
         { id: 'g1', title: '', items: [
@@ -306,8 +363,8 @@
     };
 
     const $ = id => document.getElementById(id);
-    const screens = ['loading', 'gate', 'client', 'admin'];
-    const show = name => screens.forEach(s => { $(s).hidden = s !== name; });
+    const screens = ['loading', 'gate', 'client', 'admin', 'profile'];
+    const show = name => { screens.forEach(s => { $(s).hidden = s !== name; }); window.scrollTo(0, 0); };
     const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
     const uid = () => 'i' + Math.random().toString(36).slice(2, 9);
     const fmt = n => new Intl.NumberFormat('lv-LV').format(n) + ' €';
@@ -318,6 +375,7 @@
       return [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join('');
     }
     const keyId = pw => sha256('bk:' + pw);
+    const linkOf = pw => SITE + encodeURIComponent(pw);
 
     let toastTimer;
     function toast(text) {
@@ -371,7 +429,8 @@
         sum.textContent = fmt(t);
       }
 
-      function set(cfg) {
+      function set(cfg, reset) {
+        if (reset) sel.clear();
         wrap.innerHTML = '';
         items = []; rows.clear();
         for (const g of cfg.groups || []) {
@@ -406,13 +465,13 @@
     try { hashPw = norm(decodeURIComponent(location.hash.slice(1))); } catch {}
     if (location.hash) history.replaceState(null, '', location.pathname + location.search);
 
-    async function openClient() {
-      const snap = await getDoc(doc(db, 'bkConfig', 'main'));
-      clientCalc.set(snap.exists() ? snap.data() : { groups: [] });
+    async function openClient(h) {
+      const snap = await getDoc(doc(db, 'bkOffers', h));
+      clientCalc.set(snap.exists() ? snap.data() : { groups: [] }, true);
       show('client');
     }
 
-    // Mēģina ieiet ar paroli. Admin parole → Admin; klienta parole → kalkulators.
+    // Admin parole → Admin; profila parole → šī profila kalkulators.
     async function enter(pw) {
       const user = auth.currentUser || (await signInAnonymously(auth)).user;
       if ((await sha256(pw)) === ADMIN_HASH) {
@@ -421,8 +480,9 @@
         await openAdmin();
         return;
       }
-      await setDoc(doc(db, 'bkMembers', user.uid), { h: await keyId(pw), at: serverTimestamp() });
-      await openClient();
+      const h = await keyId(pw);
+      await setDoc(doc(db, 'bkMembers', user.uid), { h, at: serverTimestamp() });
+      await openClient(h);
     }
 
     function gateError() {
@@ -444,7 +504,8 @@
         if ((await getDoc(doc(db, 'scnAdmins', user.uid))).exists()) { await openAdmin(); return; }
       } catch {}
       try {
-        if ((await getDoc(doc(db, 'bkMembers', user.uid))).exists()) { await openClient(); return; }
+        const m = await getDoc(doc(db, 'bkMembers', user.uid));
+        if (m.exists()) { await openClient(m.data().h); return; }
       } catch {}
       show('gate');
     });
@@ -468,24 +529,276 @@
       }
     });
 
-    $('logout').addEventListener('click', async () => {
+    document.querySelectorAll('[data-logout]').forEach(b => b.addEventListener('click', async () => {
       unsubs.forEach(u => u()); unsubs = [];
+      cur = null;
       const u = auth.currentUser?.uid;
       if (u) { try { await deleteDoc(doc(db, 'scnAdmins', u)); } catch {} }
       await signOut(auth);
       show('gate');
+    }));
+
+    // ---------- Admin: profili ----------
+    // Profils = parole. keys: [{ id: h, pw, note, at }]; opens: h → { n, last }.
+    let keys = [], opens = new Map(), unsubs = [];
+    let template = null;   // cenas jaunam profilam
+    let cur = null;        // atvērtais profils { id, pw, note }
+    let cfg = null;        // atvērtā profila cenas
+
+    const pad = n => String(n).padStart(2, '0');
+    const fmtDate = d => `${pad(d.getDate())}.${pad(d.getMonth() + 1)}.${d.getFullYear()} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    const metaOf = h => {
+      const o = opens.get(h);
+      return o ? `Atvērts · ${o.n === 1 ? '1 ierīcē' : o.n + ' ierīcēs'}${o.last ? ' · pēdējoreiz ' + fmtDate(o.last) : ''}` : 'Vēl nav atvērts';
+    };
+    const taken = pw => keys.some(k => k.pw === pw);
+
+    // Pārbauda jaunu paroli; atgriež kļūdas tekstu vai ''.
+    async function badPw(pw) {
+      if (!pw) return 'Ieraksti paroli.';
+      if ((await sha256(pw)) === ADMIN_HASH) return 'Šī ir admin parole — izvēlies citu.';
+      if (taken(pw)) return 'Šāda parole jau ir.';
+      return '';
+    }
+
+    async function createProfile(pw, note, offer) {
+      const h = await keyId(pw);
+      const b = writeBatch(db);
+      b.set(doc(db, 'bkKeys', h), { pw, note, at: serverTimestamp() });
+      b.set(doc(db, 'bkOffers', h), { ...clean(offer), updatedAt: serverTimestamp() });
+      await b.commit();
+      return h;
+    }
+
+    // Dublēšana: parolei klāt cipars — kazas → kazas2, vēlreiz → kazas3 (ja kazas2 vēl ir).
+    async function duplicate(k) {
+      let n = 2, pw;
+      while (true) {
+        pw = k.pw + n;
+        if (!taken(pw) && (await sha256(pw)) !== ADMIN_HASH) break;
+        n++;
+      }
+      const snap = await getDoc(doc(db, 'bkOffers', k.id));
+      await createProfile(pw, k.note || '', snap.exists() ? snap.data() : template);
+      toast('Izveidots profils: ' + pw);
+      return pw;
+    }
+
+    async function removeMembers(b, h) {
+      (await getDocs(query(collection(db, 'bkMembers'), where('h', '==', h)))).forEach(m => b.delete(m.ref));
+    }
+
+    function renderProfiles() {
+      const box = $('profiles');
+      box.replaceChildren();
+      $('profiles-empty').hidden = keys.length > 0;
+      for (const k of keys) {
+        const card = el('article', 'prof');
+        card.append(el('h2', '', k.pw));
+        if (k.note) card.append(el('div', 'prof-note', k.note));
+        card.append(el('div', 'p-link', linkOf(k.pw)), el('div', 'p-meta', metaOf(k.id)));
+        const actions = el('div', 'prof-actions');
+        const dup = el('button', 'btn btn-line btn-sm', 'Dublēt');
+        dup.addEventListener('click', async () => {
+          dup.disabled = true;
+          try { await duplicate(k); } catch (e) { console.error(e); toast('Neizdevās dublēt'); }
+          dup.disabled = false;
+        });
+        const copy = el('button', 'btn btn-line btn-sm', 'Kopēt saiti');
+        copy.addEventListener('click', () => copyLink(k.pw));
+        const open = el('button', 'btn btn-dark btn-sm', 'Atvērt');
+        open.addEventListener('click', () => openProfile(k.id));
+        actions.append(dup, copy, open);
+        card.append(actions);
+        box.append(card);
+      }
+    }
+
+    async function copyLink(pw) {
+      try { await navigator.clipboard.writeText(linkOf(pw)); toast('Saite nokopēta'); }
+      catch { toast('Neizdevās nokopēt'); }
+    }
+
+    $('new-form').addEventListener('submit', async e => {
+      e.preventDefault();
+      const msg = $('new-msg');
+      msg.textContent = '';
+      const pw = norm($('new-pw').value);
+      const note = $('new-note').value.trim();
+      const bad = await badPw(pw);
+      if (bad) { msg.textContent = bad; return; }
+      $('new-btn').disabled = true;
+      try {
+        const h = await createProfile(pw, note, template);
+        $('new-pw').value = ''; $('new-note').value = '';
+        await openProfile(h);
+      } catch (err) {
+        console.error(err);
+        msg.textContent = 'Neizdevās saglabāt.';
+      } finally {
+        $('new-btn').disabled = false;
+      }
     });
 
-    // ---------- Admin: cenas ----------
-    let cfg = null;
-    let unsubs = [];
+    async function openAdmin() {
+      // Paraugs jauniem profiliem: vecās kopīgās cenas (ja ir), citādi sākuma cenas.
+      try {
+        const t = await getDoc(doc(db, 'bkConfig', 'main'));
+        template = t.exists() ? clean(t.data()) : structuredClone(DEFAULT_CFG);
+      } catch { template = structuredClone(DEFAULT_CFG); }
+
+      // Parolēm no iepriekšējās versijas (vēl bez savām cenām) iedod paraugu.
+      try {
+        const have = new Set((await getDocs(collection(db, 'bkOffers'))).docs.map(d => d.id));
+        const missing = (await getDocs(collection(db, 'bkKeys'))).docs.filter(d => !have.has(d.id));
+        if (missing.length) {
+          const b = writeBatch(db);
+          missing.forEach(d => b.set(doc(db, 'bkOffers', d.id), { ...clean(template), updatedAt: serverTimestamp() }));
+          await b.commit();
+        }
+      } catch (e) { console.error(e); }
+
+      unsubs.forEach(u => u());
+      unsubs = [
+        onSnapshot(collection(db, 'bkKeys'), s => {
+          keys = s.docs.map(d => ({ id: d.id, ...d.data() }))
+            .sort((a, b) => a.pw.localeCompare(b.pw, 'lv', { numeric: true }));
+          renderProfiles(); renderProfileMeta();
+        }, e => console.error(e)),
+        onSnapshot(collection(db, 'bkMembers'), s => {
+          opens = new Map();
+          s.forEach(d => {
+            const { h, at } = d.data();
+            const o = opens.get(h) || { n: 0, last: null };
+            o.n++;
+            const t = at?.toDate?.();
+            if (t && (!o.last || t > o.last)) o.last = t;
+            opens.set(h, o);
+          });
+          renderProfiles(); renderProfileMeta();
+        }, e => console.error(e))
+      ];
+      cur = null;
+      show('admin');
+    }
+
+    $('back-btn').addEventListener('click', async () => { await flushSave(); cur = null; renderProfiles(); show('admin'); });
+
+    // ---------- Admin: viens profils ----------
+    async function openProfile(h) {
+      await flushSave();
+      const k = keys.find(x => x.id === h) || (await getDoc(doc(db, 'bkKeys', h))).data();
+      cur = { id: h, pw: k.pw, note: k.note || '' };
+      const snap = await getDoc(doc(db, 'bkOffers', h));
+      cfg = clean(snap.exists() ? snap.data() : template);
+      $('p-pw').value = cur.pw;
+      $('p-pw-save').hidden = true;
+      $('p-msg').textContent = '';
+      $('p-note').value = cur.note;
+      $('save-state').textContent = '';
+      renderProfileMeta();
+      renderEditor();
+      previewCalc.set(cfg, true);
+      $('p-del-zone').replaceChildren(delProfileButton());
+      show('profile');
+    }
+
+    function renderProfileMeta() {
+      if (!cur) return;
+      $('p-link').textContent = linkOf(cur.pw);
+      $('p-meta').textContent = metaOf(cur.id);
+    }
+
+    $('p-pw').addEventListener('input', () => {
+      $('p-pw-save').hidden = norm($('p-pw').value) === cur.pw;
+      $('p-msg').textContent = '';
+    });
+
+    // Paroles maiņa: profils pārceļas uz jauno paroli; vecā parole un tās saite vairs nestrādā.
+    $('p-pw-save').addEventListener('click', async () => {
+      const pw = norm($('p-pw').value);
+      const bad = await badPw(pw);
+      if (bad) { $('p-msg').textContent = bad; return; }
+      $('p-pw-save').disabled = true;
+      try {
+        await flushSave();
+        const oldId = cur.id;
+        const h = await keyId(pw);
+        const b = writeBatch(db);
+        b.set(doc(db, 'bkKeys', h), { pw, note: cur.note, at: serverTimestamp() });
+        b.set(doc(db, 'bkOffers', h), { ...clean(cfg), updatedAt: serverTimestamp() });
+        b.delete(doc(db, 'bkKeys', oldId));
+        b.delete(doc(db, 'bkOffers', oldId));
+        await removeMembers(b, oldId);
+        await b.commit();
+        cur = { ...cur, id: h, pw };
+        $('p-pw').value = pw;
+        $('p-pw-save').hidden = true;
+        renderProfileMeta();
+        toast('Parole nomainīta');
+      } catch (e) {
+        console.error(e);
+        $('p-msg').textContent = 'Neizdevās nomainīt.';
+      } finally {
+        $('p-pw-save').disabled = false;
+      }
+    });
+
+    let noteTimer;
+    $('p-note').addEventListener('input', () => {
+      cur.note = $('p-note').value.trim();
+      const id = cur.id, note = cur.note;
+      clearTimeout(noteTimer);
+      noteTimer = setTimeout(() => updateDoc(doc(db, 'bkKeys', id), { note }).catch(e => console.error(e)), 500);
+    });
+
+    $('p-copy').addEventListener('click', () => copyLink(cur.pw));
+    $('p-dup').addEventListener('click', async () => {
+      $('p-dup').disabled = true;
+      try {
+        await flushSave();
+        const pw = await duplicate({ id: cur.id, pw: cur.pw, note: cur.note });
+        await openProfile(await keyId(pw));
+      } catch (e) { console.error(e); toast('Neizdevās dublēt'); }
+      $('p-dup').disabled = false;
+    });
+
+    function delProfileButton() {
+      const b = el('button', 'del-link', 'Izdzēst profilu');
+      b.type = 'button';
+      b.addEventListener('click', () => {
+        const c = el('span', 'confirm', 'Izdzēst profilu? Parole un saite vairs nestrādās.');
+        const yes = el('button', 'yes', 'Jā'), no = el('button', '', 'Nē');
+        yes.type = no.type = 'button';
+        yes.addEventListener('click', async () => {
+          try {
+            clearTimeout(saveTimer); pending = false;
+            const id = cur.id;
+            const bt = writeBatch(db);
+            bt.delete(doc(db, 'bkKeys', id));
+            bt.delete(doc(db, 'bkOffers', id));
+            await removeMembers(bt, id);
+            await bt.commit();
+            cur = null;
+            show('admin');
+            toast('Profils izdzēsts');
+          } catch (e) { console.error(e); toast('Neizdevās izdzēst'); }
+        });
+        no.addEventListener('click', () => c.replaceWith(b));
+        c.append(yes, no);
+        b.replaceWith(c);
+      });
+      return b;
+    }
+
+    // ---------- Admin: profila cenas ----------
     const allItems = () => cfg.groups.flatMap(g => g.items);
 
     function clean(c) {
       return {
-        groups: c.groups.map(g => ({
-          id: g.id, title: g.title || '',
-          items: g.items.map(it => ({
+        groups: (c.groups || []).map(g => ({
+          id: g.id || uid(), title: g.title || '',
+          items: (g.items || []).map(it => ({
             id: it.id, name: it.name || '', price: Number(it.price) || 0,
             with: Object.fromEntries(Object.entries(it.with || {}).filter(([, v]) => typeof v === 'number')),
             needs: (it.needs || []).filter(Boolean)
@@ -494,22 +807,34 @@
       };
     }
 
-    let saveTimer;
+    // Saglabājas automātiski (pēc 0,5 s), statuss blakus virsrakstam "Cenas".
+    let saveTimer, pending = false, saveTarget = null;
+    async function doSave() {
+      pending = false;
+      const st = $('save-state');
+      try {
+        await setDoc(doc(db, 'bkOffers', saveTarget.id), { ...clean(saveTarget.cfg), updatedAt: serverTimestamp() });
+        if (cur && cur.id === saveTarget.id) { st.textContent = 'Saglabāts'; st.className = 'save-state'; }
+      } catch (e) {
+        console.error(e);
+        st.textContent = 'Neizdevās saglabāt'; st.className = 'save-state err';
+      }
+    }
     function save(now) {
       previewCalc.set(cfg);
       const st = $('save-state');
       st.textContent = 'Saglabā…'; st.className = 'save-state';
+      saveTarget = { id: cur.id, cfg };
+      pending = true;
       clearTimeout(saveTimer);
-      saveTimer = setTimeout(async () => {
-        try {
-          await setDoc(doc(db, 'bkConfig', 'main'), { ...clean(cfg), updatedAt: serverTimestamp() });
-          st.textContent = 'Saglabāts';
-        } catch (e) {
-          console.error(e);
-          st.textContent = 'Neizdevās saglabāt'; st.className = 'save-state err';
-        }
-      }, now ? 0 : 500);
+      saveTimer = setTimeout(doSave, now ? 0 : 500);
     }
+    function flushSave() {
+      if (!pending) return Promise.resolve();
+      clearTimeout(saveTimer);
+      return doSave();
+    }
+    window.addEventListener('beforeunload', flushSave);
 
     // × poga, kas vispirms jautā "Izdzēst? Jā / Nē".
     function delButton(onYes) {
@@ -545,10 +870,7 @@
     function itemSelect(self, value, onChange) {
       const s = document.createElement('select');
       s.appendChild(new Option('—', ''));
-      for (const it of allItems()) if (it.id !== self.id) {
-        const o = new Option(it.name || '(bez nosaukuma)', it.id);
-        s.appendChild(o);
-      }
+      for (const it of allItems()) if (it.id !== self.id) s.appendChild(new Option(it.name || '(bez nosaukuma)', it.id));
       s.value = value || '';
       s.addEventListener('change', () => onChange(s.value));
       return s;
@@ -588,7 +910,7 @@
           name.value = it.name || '';
           name.addEventListener('input', () => {
             it.name = name.value;
-            $('editor').querySelectorAll(`option[value="${it.id}"]`).forEach(o => { o.textContent = it.name || '(bez nosaukuma)'; });
+            ed.querySelectorAll(`option[value="${it.id}"]`).forEach(o => { o.textContent = it.name || '(bez nosaukuma)'; });
             save();
           });
           const tools = el('div', 'tools');
@@ -626,7 +948,7 @@
         add.addEventListener('click', () => {
           g.items.push({ id: uid(), name: '', price: 0, with: {}, needs: [] });
           renderEditor(); save(true);
-          const names = box.ownerDocument.querySelectorAll('.ed-group')[gi].querySelectorAll('.f-name');
+          const names = $('editor').querySelectorAll('.ed-group')[gi].querySelectorAll('.f-name');
           names[names.length - 1]?.focus();
         });
         box.appendChild(add);
@@ -646,106 +968,6 @@
       cfg.groups.push({ id: uid(), title: '', items: [{ id: uid(), name: '', price: 0, with: {}, needs: [] }] });
       renderEditor(); save(true);
     });
-
-    // ---------- Admin: paroles ----------
-    let keys = [], opens = new Map();
-    const pad = n => String(n).padStart(2, '0');
-    const fmtDate = d => `${pad(d.getDate())}.${pad(d.getMonth() + 1)}.${d.getFullYear()} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
-
-    function renderKeys() {
-      const list = $('pw-list');
-      list.innerHTML = '';
-      if (!keys.length) { list.appendChild(el('div', 'pw-empty', 'Vēl nav nevienas paroles.')); return; }
-      for (const k of keys) {
-        const item = el('div', 'pw-item');
-        const main = el('div', 'pw-main');
-        const top = el('div');
-        top.append(el('span', 'pw-pw', k.pw));
-        if (k.note) top.append(el('span', 'pw-note', '· ' + k.note));
-        const o = opens.get(k.id);
-        main.append(
-          top,
-          el('div', 'pw-link', SITE + encodeURIComponent(k.pw)),
-          el('div', 'pw-meta', o ? `Atvērts · ${o.n === 1 ? '1 ierīcē' : o.n + ' ierīcēs'}${o.last ? ' · pēdējoreiz ' + fmtDate(o.last) : ''}` : 'Vēl nav atvērts')
-        );
-        const actions = el('div', 'pw-actions');
-        const copy = el('button', 'btn btn-line btn-sm', 'Kopēt saiti');
-        copy.type = 'button';
-        copy.addEventListener('click', async () => {
-          try { await navigator.clipboard.writeText(SITE + encodeURIComponent(k.pw)); toast('Saite nokopēta'); }
-          catch { toast('Neizdevās nokopēt'); }
-        });
-        actions.append(copy, delButton(async () => {
-          try {
-            const b = writeBatch(db);
-            b.delete(doc(db, 'bkKeys', k.id));
-            (await getDocs(query(collection(db, 'bkMembers'), where('h', '==', k.id)))).forEach(m => b.delete(m.ref));
-            await b.commit();
-          } catch (e) { console.error(e); toast('Neizdevās izdzēst'); }
-        }));
-        item.append(main, actions);
-        list.appendChild(item);
-      }
-    }
-
-    $('pw-form').addEventListener('submit', async e => {
-      e.preventDefault();
-      const msg = $('pw-msg');
-      msg.textContent = '';
-      const pw = norm($('pw-new').value);
-      const note = $('pw-note').value.trim();
-      if (!pw) { msg.textContent = 'Ieraksti paroli.'; return; }
-      if ((await sha256(pw)) === ADMIN_HASH) { msg.textContent = 'Šī ir admin parole — izvēlies citu.'; return; }
-      $('pw-add').disabled = true;
-      try {
-        const id = await keyId(pw);
-        const ref = doc(db, 'bkKeys', id);
-        if ((await getDoc(ref)).exists()) { msg.textContent = 'Šāda parole jau ir.'; return; }
-        await setDoc(ref, { pw, note, at: serverTimestamp() });
-        $('pw-new').value = ''; $('pw-note').value = '';
-        toast('Parole pievienota');
-      } catch (err) {
-        console.error(err);
-        msg.textContent = 'Neizdevās saglabāt.';
-      } finally {
-        $('pw-add').disabled = false;
-      }
-    });
-
-    async function openAdmin() {
-      const snap = await getDoc(doc(db, 'bkConfig', 'main'));
-      if (snap.exists()) {
-        cfg = clean(snap.data());
-      } else {
-        cfg = structuredClone(DEFAULT_CFG);
-        await setDoc(doc(db, 'bkConfig', 'main'), { ...clean(cfg), updatedAt: serverTimestamp() });
-      }
-      renderEditor();
-      previewCalc.set(cfg);
-      $('save-state').textContent = '';
-      show('admin');
-
-      unsubs.forEach(u => u());
-      unsubs = [
-        onSnapshot(collection(db, 'bkKeys'), s => {
-          keys = s.docs.map(d => ({ id: d.id, ...d.data() }))
-            .sort((a, b) => (b.at?.toMillis?.() || Date.now()) - (a.at?.toMillis?.() || Date.now()));
-          renderKeys();
-        }, e => console.error(e)),
-        onSnapshot(collection(db, 'bkMembers'), s => {
-          opens = new Map();
-          s.forEach(d => {
-            const { h, at } = d.data();
-            const o = opens.get(h) || { n: 0, last: null };
-            o.n++;
-            const t = at?.toDate?.();
-            if (t && (!o.last || t > o.last)) o.last = t;
-            opens.set(h, o);
-          });
-          renderKeys();
-        }, e => console.error(e))
-      ];
-    }
   </script>
 </body>
 </html>
