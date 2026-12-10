@@ -185,5 +185,34 @@ service cloud.firestore {
               && request.resource.data.keys().hasOnly(['arrive', 'note']));
       }
     }
+
+    // ================= roadchanger.com/bookings/ =================
+    // Cenu kalkulators klientiem. Admins = tas pats, kas /scenarijs/ (scnAdmin, parole "pasmaidi" kā SHA-256 augstāk).
+    // Klientu paroles: bkKeys/{sha256('bk:' + parole)} = { pw, note, at } — lasa tikai admins.
+    // Klients ar paroli izveido bkMembers/{savs uid} = { h, at }, kur h = sha256('bk:' + parole);
+    // cenas (bkConfig/main) drīkst lasīt, kamēr šī parole (bkKeys/h) eksistē. Izdzēšot paroli, piekļuve pazūd.
+    function bkMember() {
+      return anyUser()
+        && exists(/databases/$(database)/documents/bkMembers/$(request.auth.uid))
+        && exists(/databases/$(database)/documents/bkKeys/$(get(/databases/$(database)/documents/bkMembers/$(request.auth.uid)).data.h));
+    }
+
+    match /bkConfig/{d} {
+      allow read: if scnAdmin() || bkMember();
+      allow write: if scnAdmin();
+    }
+
+    match /bkKeys/{h} {
+      allow read, write: if scnAdmin();
+    }
+
+    match /bkMembers/{uid} {
+      allow read: if scnAdmin() || (anyUser() && request.auth.uid == uid);
+      allow create, update: if anyUser() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['h', 'at'])
+        && request.resource.data.h is string
+        && exists(/databases/$(database)/documents/bkKeys/$(request.resource.data.h));
+      allow delete: if scnAdmin() || (anyUser() && request.auth.uid == uid);
+    }
   }
 }

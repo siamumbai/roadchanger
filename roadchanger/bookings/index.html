@@ -1,0 +1,751 @@
+<!DOCTYPE html>
+<html lang="lv">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="icon" href="/favicon.ico" sizes="32x32" />
+  <link rel="icon" type="image/png" href="/icon-192.png" sizes="192x192" />
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+  <title>Roadchanger</title>
+  <meta name="robots" content="noindex, nofollow" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Libre+Baskerville:wght@400;700&family=Lato:wght@300;400;700&display=swap" rel="stylesheet" />
+
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    body { background: #FFFBF5; color: #2C2416; font-family: 'Lato', Arial, sans-serif; zoom: 0.9; min-height: 100vh; }
+    button, input, select { font: inherit; color: inherit; }
+    button { cursor: pointer; background: none; border: none; }
+    button:disabled { opacity: 0.55; cursor: default; }
+
+    /* ---------- Paroles logs (kā /scenarijs/) ---------- */
+    .center-screen { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 2rem 1rem; }
+    .card {
+      width: 100%; max-width: 26rem; background: #FFFBF5;
+      border: 0.5px solid #E0CCA4; border-radius: 12px;
+      box-shadow: 0 4px 18px rgba(44, 36, 22, 0.07);
+      padding: clamp(1.75rem, 4vw, 2.5rem); text-align: center;
+    }
+    .card-logo { font-family: 'Libre Baskerville', Georgia, serif; font-size: 14px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #2C2416; text-decoration: none; }
+    .card h1 { font-family: 'Libre Baskerville', Georgia, serif; font-size: 1.6rem; font-weight: 400; margin: 1.25rem 0 1.5rem; }
+    .login-form { display: flex; flex-direction: column; gap: 0.75rem; }
+    .field { width: 100%; padding: 0.75rem 0.9rem; border: 0.5px solid #E0CCA4; border-radius: 8px; background: #fff; font-size: 0.95rem; }
+    .field:focus { outline: none; border-color: #B07320; }
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; padding: 0.75rem 1.25rem; border-radius: 8px; font-size: 0.9rem; letter-spacing: 0.04em; white-space: nowrap; }
+    .btn-dark { background: #2C2416; color: #F5ECD8; }
+    .btn-dark:hover { background: #3D3020; }
+    .btn-line { border: 0.5px solid #E0CCA4; background: #fff; }
+    .btn-line:hover { border-color: #B07320; }
+    .btn-sm { padding: 0.45rem 0.85rem; font-size: 0.82rem; }
+    .msg { margin-top: 1rem; font-size: 0.9rem; color: #6B5035; min-height: 1.2em; }
+    .msg.err { color: #A33A2A; }
+    .loading { min-height: 100vh; display: flex; align-items: center; justify-content: center; color: #A8916E; font-size: 0.9rem; letter-spacing: 0.08em; }
+
+    /* ---------- Headeris (kā /rider/) ---------- */
+    nav {
+      display: flex; align-items: center; justify-content: space-between; gap: 1rem;
+      padding: 1.25rem 3rem; background: #FFFBF5;
+      border-bottom: 0.5px solid #EAD9B8;
+      position: sticky; top: 0; z-index: 100;
+    }
+    .nav-logo { font-family: 'Libre Baskerville', Georgia, serif; font-size: 16px; font-weight: 700; letter-spacing: 0.08em; color: #2C2416; text-transform: uppercase; text-decoration: none; }
+    .nav-right { display: flex; align-items: center; gap: 1rem; font-size: 0.85rem; color: #7A5C38; }
+
+    /* ---------- Cenu tabula ---------- */
+    .prices-section { max-width: 40rem; margin: 0 auto; padding: clamp(2rem, 5vw, 3.5rem) 2rem 4rem; }
+    .prices-title {
+      font-family: 'Libre Baskerville', Georgia, serif;
+      font-size: clamp(1.6rem, 3vw, 2rem); font-weight: 700; line-height: 1.2;
+      margin-bottom: 1.5rem;
+    }
+    .price-card {
+      background: #fff; border: 0.5px solid #E0CCA4; border-radius: 12px;
+      box-shadow: 0 4px 18px rgba(44, 36, 22, 0.07);
+      overflow: hidden;
+    }
+    .group-title {
+      padding: 1.1rem 1.4rem 0.5rem;
+      font-size: 0.78rem; letter-spacing: 0.12em; text-transform: uppercase; color: #B07320;
+    }
+    .group + .group { border-top: 0.5px solid #E0CCA4; }
+
+    .row {
+      display: grid; grid-template-columns: 1.4rem minmax(0, 1fr) auto; align-items: center; gap: 0.9rem;
+      padding: 1rem 1.4rem; cursor: pointer; user-select: none; position: relative;
+      transition: background 0.15s;
+    }
+    .row + .row { border-top: 0.5px solid #F1E6D0; }
+    .row:hover { background: #FEF9F2; }
+    .row.on { background: #FDF5E6; }
+    .row.off { cursor: default; opacity: 0.45; }
+    .row.off:hover { background: none; }
+    .row input { position: absolute; opacity: 0; pointer-events: none; }
+    .box {
+      width: 1.4rem; height: 1.4rem; border-radius: 5px;
+      border: 1px solid #C4A06A; background: #fff;
+      display: flex; align-items: center; justify-content: center;
+      transition: background 0.15s, border-color 0.15s;
+    }
+    .box::after {
+      content: ''; width: 0.38rem; height: 0.72rem; margin-top: -0.12rem;
+      border: solid #fff; border-width: 0 2px 2px 0; transform: rotate(45deg);
+      opacity: 0; transition: opacity 0.15s;
+    }
+    .row.on .box { background: #B07320; border-color: #B07320; }
+    .row.on .box::after { opacity: 1; }
+    .row input:focus-visible + .box { outline: 2px solid #B07320; outline-offset: 2px; }
+    .name { font-size: 1.02rem; line-height: 1.4; }
+    .price { font-size: 1.02rem; white-space: nowrap; text-align: right; font-variant-numeric: tabular-nums; }
+    .price .old { color: #A8916E; text-decoration: line-through; margin-right: 0.5rem; font-size: 0.9rem; }
+    .row.on .price .now { color: #B07320; font-weight: 700; }
+    .calc-empty { padding: 1.4rem; color: #A8916E; font-size: 0.95rem; }
+
+    .total {
+      display: flex; align-items: baseline; justify-content: space-between; gap: 1rem;
+      padding: 1.25rem 1.4rem; background: #2C2416; color: #F5ECD8;
+    }
+    .total-label { font-size: 0.82rem; letter-spacing: 0.12em; text-transform: uppercase; }
+    .total-sum { font-family: 'Libre Baskerville', Georgia, serif; font-size: clamp(1.4rem, 3vw, 1.75rem); font-weight: 700; font-variant-numeric: tabular-nums; }
+
+    .contact { margin-top: 1.5rem; text-align: center; font-size: 15px; color: #7A5C38; font-weight: 300; line-height: 1.7; }
+    .contact a { color: #B07320; text-decoration: none; font-weight: 400; }
+    .contact a:hover { text-decoration: underline; }
+
+    /* ---------- Admin ---------- */
+    .admin-wrap {
+      max-width: 78rem; margin: 0 auto; padding: clamp(1.5rem, 4vw, 3rem) 2rem 4rem;
+      display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 2.5rem; align-items: start;
+    }
+    .a-head { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; margin-bottom: 1rem; }
+    .a-title { font-family: 'Libre Baskerville', Georgia, serif; font-size: clamp(1.3rem, 2.4vw, 1.6rem); font-weight: 700; }
+    .save-state { font-size: 0.82rem; color: #A8916E; }
+    .save-state.err { color: #A33A2A; }
+    .a-block { margin-bottom: 3rem; }
+    .a-preview { position: sticky; top: 6rem; }
+    .a-note { font-size: 0.85rem; color: #7A5C38; line-height: 1.6; margin-bottom: 1rem; }
+
+    .ed-group {
+      background: #fff; border: 0.5px solid #E0CCA4; border-radius: 12px;
+      box-shadow: 0 4px 18px rgba(44, 36, 22, 0.07);
+      padding: 1rem; margin-bottom: 1rem;
+    }
+    .ed-ghead { display: flex; gap: 0.5rem; align-items: center; margin-bottom: 0.75rem; }
+    .ed-ghead .field { font-size: 0.82rem; letter-spacing: 0.1em; text-transform: uppercase; color: #B07320; }
+    .ed-item { padding: 0.75rem 0; border-top: 0.5px solid #F1E6D0; }
+    .ed-line { display: flex; gap: 0.5rem; align-items: center; }
+    .ed-line .f-name { flex: 1 1 auto; min-width: 0; }
+    .money { position: relative; flex: 0 0 7rem; }
+    .money .field { padding-right: 1.8rem; text-align: right; font-variant-numeric: tabular-nums; }
+    .money span { position: absolute; right: 0.75rem; top: 50%; transform: translateY(-50%); color: #A8916E; font-size: 0.9rem; pointer-events: none; }
+    .money.sm { flex-basis: 6rem; }
+    .money.sm .field { padding-top: 0.45rem; padding-bottom: 0.45rem; font-size: 0.85rem; }
+    .tools { display: flex; gap: 0.15rem; flex: 0 0 auto; align-items: center; }
+    .tool { width: 2rem; height: 2rem; border-radius: 6px; color: #A8916E; font-size: 0.95rem; }
+    .tool:hover { background: #FDF5E6; color: #2C2416; }
+    .tool.del:hover { color: #A33A2A; }
+    .confirm { display: inline-flex; gap: 0.4rem; align-items: center; font-size: 0.82rem; color: #A33A2A; white-space: nowrap; }
+    .confirm button { padding: 0.25rem 0.55rem; border-radius: 6px; border: 0.5px solid #E0CCA4; background: #fff; font-size: 0.8rem; }
+    .confirm .yes { background: #A33A2A; border-color: #A33A2A; color: #fff; }
+    .ed-rules { display: flex; flex-wrap: wrap; gap: 0.5rem 1.25rem; align-items: center; margin-top: 0.55rem; font-size: 0.85rem; color: #7A5C38; }
+    .ed-rule { display: inline-flex; gap: 0.45rem; align-items: center; }
+    .ed-rules select { padding: 0.4rem 0.6rem; border: 0.5px solid #E0CCA4; border-radius: 6px; background: #fff; font-size: 0.85rem; max-width: 13rem; }
+    .ed-rules select:focus { outline: none; border-color: #B07320; }
+    .add-link { color: #B07320; font-size: 0.88rem; padding: 0.6rem 0 0; letter-spacing: 0.03em; }
+    .add-link:hover { text-decoration: underline; }
+
+    .pw-form { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr) auto; gap: 0.5rem; margin-bottom: 0.5rem; }
+    .pw-msg { font-size: 0.85rem; min-height: 1.2em; margin-bottom: 0.75rem; color: #A33A2A; }
+    .pw-list { background: #fff; border: 0.5px solid #E0CCA4; border-radius: 12px; box-shadow: 0 4px 18px rgba(44, 36, 22, 0.07); overflow: hidden; }
+    .pw-item { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.75rem; align-items: center; padding: 0.9rem 1rem; }
+    .pw-item + .pw-item { border-top: 0.5px solid #F1E6D0; }
+    .pw-main { min-width: 0; }
+    .pw-pw { font-weight: 700; word-break: break-all; }
+    .pw-note { color: #2C2416; margin-left: 0.4rem; }
+    .pw-meta { font-size: 0.8rem; color: #A8916E; margin-top: 0.2rem; }
+    .pw-link { font-size: 0.8rem; color: #7A5C38; margin-top: 0.2rem; word-break: break-all; }
+    .pw-actions { display: flex; gap: 0.35rem; align-items: center; }
+    .pw-empty { padding: 1rem; color: #A8916E; font-size: 0.9rem; }
+
+    .toast {
+      position: fixed; left: 50%; bottom: 1.5rem; transform: translateX(-50%); z-index: 300;
+      background: #2C2416; color: #F5ECD8; padding: 0.7rem 1.1rem; border-radius: 8px; font-size: 0.88rem;
+      box-shadow: 0 4px 18px rgba(44, 36, 22, 0.2);
+    }
+
+    @media (max-width: 1000px) {
+      .admin-wrap { grid-template-columns: minmax(0, 1fr); }
+      .a-preview { position: static; }
+    }
+    @media (max-width: 768px) {
+      nav { padding: 0.75rem 1rem; }
+      .prices-section { padding: 1.5rem 1rem 3rem; }
+      .row { padding: 0.95rem 1rem; gap: 0.75rem; }
+      .group-title { padding: 1rem 1rem 0.4rem; }
+      .total { padding: 1.1rem 1rem; }
+      .admin-wrap { padding: 1.5rem 1rem 3rem; }
+      .ed-group { padding: 0.75rem; }
+      .ed-line { flex-wrap: wrap; }
+      .ed-line .f-name { flex-basis: 100%; }
+      .money { flex: 1 1 auto; }
+      .pw-form { grid-template-columns: minmax(0, 1fr); }
+      .pw-item { grid-template-columns: minmax(0, 1fr); }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="loading" id="loading">…</div>
+
+  <!-- Paroles logs -->
+  <div class="center-screen" id="gate" hidden>
+    <div class="card">
+      <a class="card-logo" href="/">Roadchanger</a>
+      <h1>Cenas</h1>
+      <form class="login-form" id="gate-form">
+        <input class="field" id="gate-pw" type="password" placeholder="Parole / Password" autocomplete="current-password" required />
+        <button class="btn btn-dark" type="submit" id="gate-btn">Ieiet / Enter</button>
+      </form>
+      <div class="msg" id="gate-msg"></div>
+    </div>
+  </div>
+
+  <!-- Klienta skats: cenu kalkulators -->
+  <div id="client" hidden>
+    <nav>
+      <a href="/" class="nav-logo">Roadchanger</a>
+    </nav>
+    <div class="prices-section">
+      <h1 class="prices-title">Cenas</h1>
+      <div id="client-calc"></div>
+      <p class="contact"><a href="tel:+37120031578">+371 20031578</a> · <a href="mailto:bookings@roadchanger.com">bookings@roadchanger.com</a></p>
+    </div>
+  </div>
+
+  <!-- Admin (parole tā pati, kas /scenarijs/ adminam) -->
+  <div id="admin" hidden>
+    <nav>
+      <a href="/bookings/" class="nav-logo">Roadchanger</a>
+      <div class="nav-right">
+        <span>Admin</span>
+        <button class="btn btn-line btn-sm" id="logout">Iziet</button>
+      </div>
+    </nav>
+    <div class="admin-wrap">
+      <div>
+        <div class="a-block">
+          <div class="a-head">
+            <h2 class="a-title">Cenas</h2>
+            <span class="save-state" id="save-state"></span>
+          </div>
+          <div id="editor"></div>
+          <button class="btn btn-line btn-sm" id="add-group">+ Grupa</button>
+        </div>
+
+        <div class="a-block">
+          <div class="a-head"><h2 class="a-title">Paroles</h2></div>
+          <p class="a-note">Katrai parolei sava saite — klients to atver un uzreiz redz cenas. Izdzēšot paroli, tā vairs neatver lapu.</p>
+          <form class="pw-form" id="pw-form">
+            <input class="field" id="pw-new" placeholder="Parole" autocomplete="off" />
+            <input class="field" id="pw-note" placeholder="Piezīme (piem. klienta vārds)" autocomplete="off" />
+            <button class="btn btn-dark" type="submit" id="pw-add">Pievienot</button>
+          </form>
+          <div class="pw-msg" id="pw-msg"></div>
+          <div class="pw-list" id="pw-list"></div>
+        </div>
+      </div>
+
+      <div class="a-preview">
+        <div class="a-head"><h2 class="a-title">Klients redz</h2></div>
+        <div id="preview-calc"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" hidden></div>
+
+  <script type="module">
+    import { initializeApp } from 'https://www.gstatic.com/firebasejs/12.19.0/firebase-app.js';
+    import { getAuth, onAuthStateChanged, signInAnonymously, signOut } from 'https://www.gstatic.com/firebasejs/12.19.0/firebase-auth.js';
+    import {
+      getFirestore, doc, getDoc, setDoc, deleteDoc, collection, query, where, getDocs, onSnapshot, writeBatch, serverTimestamp
+    } from 'https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore.js';
+
+    // Tas pats Firebase projekts, kas /kalendars/ un /scenarijs/.
+    const app = initializeApp({
+      apiKey: 'AIzaSyD7NhjgDjoaaqFHoqdKzbp-k_PI_DYDG4A',
+      authDomain: 'roadchanger-kalendars.firebaseapp.com',
+      projectId: 'roadchanger-kalendars',
+      storageBucket: 'roadchanger-kalendars.firebasestorage.app',
+      messagingSenderId: '333346997656',
+      appId: '1:333346997656:web:c576e5b8bfdd8aa03497ed'
+    });
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+
+    // Admin paroles SHA-256 — tas pats, kas firestore.rules → scnAdmins (/scenarijs/ admins).
+    // Mainot admin paroli, jāmaina abās vietās.
+    const ADMIN_HASH = '2cceff1b340a228b9ab9d09a3eda94cea5e4810336158636e7dd0768cba302ea';
+    const SITE = 'https://roadchanger.com/bookings#';
+
+    // Sākuma cenas (no lietotāja ziņām). Ieliek datubāzē, kad admins pirmo reizi atver lapu.
+    const DEFAULT_CFG = {
+      groups: [
+        { id: 'g1', title: '', items: [
+          { id: 'dj', name: 'DJ vakaram (līdz 1.00)', price: 600, with: {}, needs: [] },
+          { id: 'cer', name: 'Ceremonijā Sax', price: 500, with: { dj: 200 }, needs: [] },
+          { id: 'sg', name: 'Skaņa un gaismas', price: 500, with: {}, needs: [] }
+        ] },
+        { id: 'g2', title: 'Papildus (ņemot vērā pieejamību)', items: [
+          { id: 'fire', name: 'Uguns šovs', price: 700, with: {}, needs: [] },
+          { id: 'arfa', name: 'Arfa', price: 600, with: {}, needs: [] }
+        ] }
+      ]
+    };
+
+    const $ = id => document.getElementById(id);
+    const screens = ['loading', 'gate', 'client', 'admin'];
+    const show = name => screens.forEach(s => { $(s).hidden = s !== name; });
+    const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+    const uid = () => 'i' + Math.random().toString(36).slice(2, 9);
+    const fmt = n => new Intl.NumberFormat('lv-LV').format(n) + ' €';
+    // Paroles nav reģistrjutīgas (kā /scenarijs/).
+    const norm = s => s.trim().toLowerCase();
+    async function sha256(text) {
+      const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
+      return [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join('');
+    }
+    const keyId = pw => sha256('bk:' + pw);
+
+    let toastTimer;
+    function toast(text) {
+      const t = $('toast'); t.textContent = text; t.hidden = false;
+      clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.hidden = true; }, 2600);
+    }
+
+    // ---------- Cenu kalkulators (klientam un admina priekšskatījumam) ----------
+    // Pozīcija: { id, name, price, with: { citsId: cena }, needs: [id, ...] }
+    //  with  — ja atzīmēts kāds no šiem, cena ir šī (piem. ceremonija 500 → ar DJ vakaru 200)
+    //  needs — var atzīmēt tikai kopā ar kādu no šiem
+    function makeCalc(root) {
+      root.innerHTML = '';
+      const card = el('div', 'price-card');
+      const wrap = el('div');
+      const total = el('div', 'total');
+      const sum = el('span', 'total-sum', fmt(0));
+      total.append(el('span', 'total-label', 'Kopā'), sum);
+      card.append(wrap, total);
+      root.appendChild(card);
+
+      let items = [];
+      const rows = new Map();
+      const sel = new Set();
+      const isAllowed = it => !(it.needs && it.needs.length) || it.needs.some(id => sel.has(id));
+      function priceOf(it) {
+        let p = Number(it.price) || 0;
+        for (const [id, v] of Object.entries(it.with || {})) if (sel.has(id) && typeof v === 'number') p = Math.min(p, v);
+        return p;
+      }
+
+      function update() {
+        // Noņem atzīmes pozīcijām, kuras vairs nav atļautas (atkārto, ja tās ietekmē citas).
+        let changed = true;
+        while (changed) {
+          changed = false;
+          for (const it of items) if (sel.has(it.id) && !isAllowed(it)) { sel.delete(it.id); changed = true; }
+        }
+        let t = 0;
+        for (const it of items) {
+          const row = rows.get(it.id);
+          const cb = row.querySelector('input');
+          const allowed = isAllowed(it), on = sel.has(it.id), p = priceOf(it);
+          cb.checked = on; cb.disabled = !allowed;
+          row.classList.toggle('on', on);
+          row.classList.toggle('off', !allowed);
+          row.querySelector('.old').textContent = p !== (Number(it.price) || 0) ? fmt(Number(it.price) || 0) : '';
+          row.querySelector('.now').textContent = fmt(p);
+          if (on) t += p;
+        }
+        sum.textContent = fmt(t);
+      }
+
+      function set(cfg) {
+        wrap.innerHTML = '';
+        items = []; rows.clear();
+        for (const g of cfg.groups || []) {
+          if (!g.items || !g.items.length) continue;
+          const box = el('div', 'group');
+          if (g.title) box.appendChild(el('div', 'group-title', g.title));
+          for (const it of g.items) {
+            items.push(it);
+            const row = el('label', 'row');
+            row.innerHTML = '<input type="checkbox" /><span class="box"></span><span class="name"></span><span class="price"><span class="old"></span><span class="now"></span></span>';
+            row.querySelector('.name').textContent = it.name;
+            const cb = row.querySelector('input');
+            cb.addEventListener('change', () => { cb.checked ? sel.add(it.id) : sel.delete(it.id); update(); });
+            rows.set(it.id, row);
+            box.appendChild(row);
+          }
+          wrap.appendChild(box);
+        }
+        for (const id of [...sel]) if (!rows.has(id)) sel.delete(id);
+        if (!items.length) wrap.appendChild(el('div', 'calc-empty', '—'));
+        update();
+      }
+      return { set };
+    }
+
+    const clientCalc = makeCalc($('client-calc'));
+    const previewCalc = makeCalc($('preview-calc'));
+
+    // ---------- Ieeja ----------
+    // Saite ar paroli: roadchanger.com/bookings#parole — atver uzreiz, paroli rakstīt nevajag.
+    let hashPw = '';
+    try { hashPw = norm(decodeURIComponent(location.hash.slice(1))); } catch {}
+    if (location.hash) history.replaceState(null, '', location.pathname + location.search);
+
+    async function openClient() {
+      const snap = await getDoc(doc(db, 'bkConfig', 'main'));
+      clientCalc.set(snap.exists() ? snap.data() : { groups: [] });
+      show('client');
+    }
+
+    // Mēģina ieiet ar paroli. Admin parole → Admin; klienta parole → kalkulators.
+    async function enter(pw) {
+      const user = auth.currentUser || (await signInAnonymously(auth)).user;
+      if ((await sha256(pw)) === ADMIN_HASH) {
+        const ref = doc(db, 'scnAdmins', user.uid);
+        if (!(await getDoc(ref)).exists()) await setDoc(ref, { pw, at: serverTimestamp() });
+        await openAdmin();
+        return;
+      }
+      await setDoc(doc(db, 'bkMembers', user.uid), { h: await keyId(pw), at: serverTimestamp() });
+      await openClient();
+    }
+
+    function gateError() {
+      const msg = $('gate-msg');
+      msg.textContent = 'Nepareiza parole / Wrong password';
+      msg.className = 'msg err';
+    }
+
+    let started = false;
+    onAuthStateChanged(auth, async user => {
+      if (started) return;
+      started = true;
+      if (hashPw) {
+        try { await enter(hashPw); } catch (e) { console.error(e); show('gate'); gateError(); }
+        return;
+      }
+      if (!user) { show('gate'); return; }
+      try {
+        if ((await getDoc(doc(db, 'scnAdmins', user.uid))).exists()) { await openAdmin(); return; }
+      } catch {}
+      try {
+        if ((await getDoc(doc(db, 'bkMembers', user.uid))).exists()) { await openClient(); return; }
+      } catch {}
+      show('gate');
+    });
+
+    $('gate-form').addEventListener('submit', async e => {
+      e.preventDefault();
+      const pw = norm($('gate-pw').value);
+      if (!pw) return;
+      const msg = $('gate-msg');
+      msg.textContent = ''; msg.className = 'msg';
+      $('gate-btn').disabled = true;
+      try {
+        await enter(pw);
+        $('gate-pw').value = '';
+      } catch (err) {
+        console.error(err);
+        gateError();
+        $('gate-pw').select();
+      } finally {
+        $('gate-btn').disabled = false;
+      }
+    });
+
+    $('logout').addEventListener('click', async () => {
+      unsubs.forEach(u => u()); unsubs = [];
+      const u = auth.currentUser?.uid;
+      if (u) { try { await deleteDoc(doc(db, 'scnAdmins', u)); } catch {} }
+      await signOut(auth);
+      show('gate');
+    });
+
+    // ---------- Admin: cenas ----------
+    let cfg = null;
+    let unsubs = [];
+    const allItems = () => cfg.groups.flatMap(g => g.items);
+
+    function clean(c) {
+      return {
+        groups: c.groups.map(g => ({
+          id: g.id, title: g.title || '',
+          items: g.items.map(it => ({
+            id: it.id, name: it.name || '', price: Number(it.price) || 0,
+            with: Object.fromEntries(Object.entries(it.with || {}).filter(([, v]) => typeof v === 'number')),
+            needs: (it.needs || []).filter(Boolean)
+          }))
+        }))
+      };
+    }
+
+    let saveTimer;
+    function save(now) {
+      previewCalc.set(cfg);
+      const st = $('save-state');
+      st.textContent = 'Saglabā…'; st.className = 'save-state';
+      clearTimeout(saveTimer);
+      saveTimer = setTimeout(async () => {
+        try {
+          await setDoc(doc(db, 'bkConfig', 'main'), { ...clean(cfg), updatedAt: serverTimestamp() });
+          st.textContent = 'Saglabāts';
+        } catch (e) {
+          console.error(e);
+          st.textContent = 'Neizdevās saglabāt'; st.className = 'save-state err';
+        }
+      }, now ? 0 : 500);
+    }
+
+    // × poga, kas vispirms jautā "Izdzēst? Jā / Nē".
+    function delButton(onYes) {
+      const b = el('button', 'tool del', '×');
+      b.type = 'button'; b.title = 'Izdzēst';
+      b.addEventListener('click', () => {
+        const c = el('span', 'confirm', 'Izdzēst?');
+        const yes = el('button', 'yes', 'Jā'), no = el('button', '', 'Nē');
+        yes.type = no.type = 'button';
+        yes.addEventListener('click', onYes);
+        no.addEventListener('click', () => c.replaceWith(b));
+        c.append(yes, no);
+        b.replaceWith(c);
+      });
+      return b;
+    }
+    function toolButton(text, title, fn, disabled) {
+      const b = el('button', 'tool', text);
+      b.type = 'button'; b.title = title; b.disabled = !!disabled;
+      b.addEventListener('click', fn);
+      return b;
+    }
+    function moveIn(arr, i, d) { const j = i + d; [arr[i], arr[j]] = [arr[j], arr[i]]; }
+    function money(value, onInput, small) {
+      const w = el('div', 'money' + (small ? ' sm' : ''));
+      const inp = el('input', 'field');
+      inp.type = 'number'; inp.min = '0'; inp.step = '10'; inp.inputMode = 'numeric';
+      inp.value = value ?? '';
+      inp.addEventListener('input', () => onInput(inp.value === '' ? 0 : Number(inp.value)));
+      w.append(inp, el('span', '', '€'));
+      return w;
+    }
+    function itemSelect(self, value, onChange) {
+      const s = document.createElement('select');
+      s.appendChild(new Option('—', ''));
+      for (const it of allItems()) if (it.id !== self.id) {
+        const o = new Option(it.name || '(bez nosaukuma)', it.id);
+        s.appendChild(o);
+      }
+      s.value = value || '';
+      s.addEventListener('change', () => onChange(s.value));
+      return s;
+    }
+
+    function renderEditor() {
+      const ed = $('editor');
+      ed.innerHTML = '';
+      cfg.groups.forEach((g, gi) => {
+        const box = el('section', 'ed-group');
+
+        const head = el('div', 'ed-ghead');
+        const title = el('input', 'field');
+        title.placeholder = 'Grupas virsraksts (nav obligāts)';
+        title.value = g.title || '';
+        title.addEventListener('input', () => { g.title = title.value; save(); });
+        const gtools = el('div', 'tools');
+        gtools.append(
+          toolButton('↑', 'Uz augšu', () => { moveIn(cfg.groups, gi, -1); renderEditor(); save(true); }, gi === 0),
+          toolButton('↓', 'Uz leju', () => { moveIn(cfg.groups, gi, 1); renderEditor(); save(true); }, gi === cfg.groups.length - 1),
+          delButton(() => {
+            const gone = new Set(g.items.map(it => it.id));
+            cfg.groups.splice(gi, 1);
+            dropRefs(gone);
+            renderEditor(); save(true);
+          })
+        );
+        head.append(title, gtools);
+        box.appendChild(head);
+
+        g.items.forEach((it, ii) => {
+          const row = el('div', 'ed-item');
+
+          const line = el('div', 'ed-line');
+          const name = el('input', 'field f-name');
+          name.placeholder = 'Nosaukums';
+          name.value = it.name || '';
+          name.addEventListener('input', () => {
+            it.name = name.value;
+            $('editor').querySelectorAll(`option[value="${it.id}"]`).forEach(o => { o.textContent = it.name || '(bez nosaukuma)'; });
+            save();
+          });
+          const tools = el('div', 'tools');
+          tools.append(
+            toolButton('↑', 'Uz augšu', () => { moveIn(g.items, ii, -1); renderEditor(); save(true); }, ii === 0),
+            toolButton('↓', 'Uz leju', () => { moveIn(g.items, ii, 1); renderEditor(); save(true); }, ii === g.items.length - 1),
+            delButton(() => { g.items.splice(ii, 1); dropRefs(new Set([it.id])); renderEditor(); save(true); })
+          );
+          line.append(name, money(it.price, v => { it.price = v; save(); }), tools);
+          row.appendChild(line);
+
+          // Noteikumi: cena, ja atzīmēts arī kas cits; un "tikai kopā ar".
+          const rules = el('div', 'ed-rules');
+          const withId = Object.keys(it.with || {})[0] || '';
+          const r1 = el('span', 'ed-rule');
+          const withPrice = money(withId ? it.with[withId] : '', v => { const k = Object.keys(it.with || {})[0]; if (k) { it.with = { [k]: v }; save(); } }, true);
+          withPrice.hidden = !withId;
+          r1.append('Ja ir arī', itemSelect(it, withId, v => {
+            const old = Object.values(it.with || {})[0];
+            it.with = v ? { [v]: typeof old === 'number' ? old : (Number(it.price) || 0) } : {};
+            withPrice.hidden = !v;
+            withPrice.querySelector('input').value = v ? it.with[v] : '';
+            save();
+          }), withPrice);
+          const r2 = el('span', 'ed-rule');
+          r2.append('Tikai kopā ar', itemSelect(it, (it.needs || [])[0], v => { it.needs = v ? [v] : []; save(); }));
+          rules.append(r1, r2);
+          row.appendChild(rules);
+
+          box.appendChild(row);
+        });
+
+        const add = el('button', 'add-link', '+ Rinda');
+        add.type = 'button';
+        add.addEventListener('click', () => {
+          g.items.push({ id: uid(), name: '', price: 0, with: {}, needs: [] });
+          renderEditor(); save(true);
+          const names = box.ownerDocument.querySelectorAll('.ed-group')[gi].querySelectorAll('.f-name');
+          names[names.length - 1]?.focus();
+        });
+        box.appendChild(add);
+        ed.appendChild(box);
+      });
+    }
+
+    // Izdzēstas pozīcijas izņem arī no citu pozīciju noteikumiem.
+    function dropRefs(gone) {
+      for (const it of allItems()) {
+        it.with = Object.fromEntries(Object.entries(it.with || {}).filter(([k]) => !gone.has(k)));
+        it.needs = (it.needs || []).filter(k => !gone.has(k));
+      }
+    }
+
+    $('add-group').addEventListener('click', () => {
+      cfg.groups.push({ id: uid(), title: '', items: [{ id: uid(), name: '', price: 0, with: {}, needs: [] }] });
+      renderEditor(); save(true);
+    });
+
+    // ---------- Admin: paroles ----------
+    let keys = [], opens = new Map();
+    const pad = n => String(n).padStart(2, '0');
+    const fmtDate = d => `${pad(d.getDate())}.${pad(d.getMonth() + 1)}.${d.getFullYear()} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+
+    function renderKeys() {
+      const list = $('pw-list');
+      list.innerHTML = '';
+      if (!keys.length) { list.appendChild(el('div', 'pw-empty', 'Vēl nav nevienas paroles.')); return; }
+      for (const k of keys) {
+        const item = el('div', 'pw-item');
+        const main = el('div', 'pw-main');
+        const top = el('div');
+        top.append(el('span', 'pw-pw', k.pw));
+        if (k.note) top.append(el('span', 'pw-note', '· ' + k.note));
+        const o = opens.get(k.id);
+        main.append(
+          top,
+          el('div', 'pw-link', SITE + encodeURIComponent(k.pw)),
+          el('div', 'pw-meta', o ? `Atvērts · ${o.n === 1 ? '1 ierīcē' : o.n + ' ierīcēs'}${o.last ? ' · pēdējoreiz ' + fmtDate(o.last) : ''}` : 'Vēl nav atvērts')
+        );
+        const actions = el('div', 'pw-actions');
+        const copy = el('button', 'btn btn-line btn-sm', 'Kopēt saiti');
+        copy.type = 'button';
+        copy.addEventListener('click', async () => {
+          try { await navigator.clipboard.writeText(SITE + encodeURIComponent(k.pw)); toast('Saite nokopēta'); }
+          catch { toast('Neizdevās nokopēt'); }
+        });
+        actions.append(copy, delButton(async () => {
+          try {
+            const b = writeBatch(db);
+            b.delete(doc(db, 'bkKeys', k.id));
+            (await getDocs(query(collection(db, 'bkMembers'), where('h', '==', k.id)))).forEach(m => b.delete(m.ref));
+            await b.commit();
+          } catch (e) { console.error(e); toast('Neizdevās izdzēst'); }
+        }));
+        item.append(main, actions);
+        list.appendChild(item);
+      }
+    }
+
+    $('pw-form').addEventListener('submit', async e => {
+      e.preventDefault();
+      const msg = $('pw-msg');
+      msg.textContent = '';
+      const pw = norm($('pw-new').value);
+      const note = $('pw-note').value.trim();
+      if (!pw) { msg.textContent = 'Ieraksti paroli.'; return; }
+      if ((await sha256(pw)) === ADMIN_HASH) { msg.textContent = 'Šī ir admin parole — izvēlies citu.'; return; }
+      $('pw-add').disabled = true;
+      try {
+        const id = await keyId(pw);
+        const ref = doc(db, 'bkKeys', id);
+        if ((await getDoc(ref)).exists()) { msg.textContent = 'Šāda parole jau ir.'; return; }
+        await setDoc(ref, { pw, note, at: serverTimestamp() });
+        $('pw-new').value = ''; $('pw-note').value = '';
+        toast('Parole pievienota');
+      } catch (err) {
+        console.error(err);
+        msg.textContent = 'Neizdevās saglabāt.';
+      } finally {
+        $('pw-add').disabled = false;
+      }
+    });
+
+    async function openAdmin() {
+      const snap = await getDoc(doc(db, 'bkConfig', 'main'));
+      if (snap.exists()) {
+        cfg = clean(snap.data());
+      } else {
+        cfg = structuredClone(DEFAULT_CFG);
+        await setDoc(doc(db, 'bkConfig', 'main'), { ...clean(cfg), updatedAt: serverTimestamp() });
+      }
+      renderEditor();
+      previewCalc.set(cfg);
+      $('save-state').textContent = '';
+      show('admin');
+
+      unsubs.forEach(u => u());
+      unsubs = [
+        onSnapshot(collection(db, 'bkKeys'), s => {
+          keys = s.docs.map(d => ({ id: d.id, ...d.data() }))
+            .sort((a, b) => (b.at?.toMillis?.() || Date.now()) - (a.at?.toMillis?.() || Date.now()));
+          renderKeys();
+        }, e => console.error(e)),
+        onSnapshot(collection(db, 'bkMembers'), s => {
+          opens = new Map();
+          s.forEach(d => {
+            const { h, at } = d.data();
+            const o = opens.get(h) || { n: 0, last: null };
+            o.n++;
+            const t = at?.toDate?.();
+            if (t && (!o.last || t > o.last)) o.last = t;
+            opens.set(h, o);
+          });
+          renderKeys();
+        }, e => console.error(e))
+      ];
+    }
+  </script>
+</body>
+</html>

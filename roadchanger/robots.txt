@@ -1,5 +1,5 @@
 # roadchanger.com — search engines and AI crawlers are welcome.
-# /video/, /thanks, /kalendars/ and /scenarijs/ are private pages, please do not index them.
+# /video/, /thanks, /kalendars/, /scenarijs/ and /bookings/ are private pages, please do not index them.
 
 User-agent: *
 Allow: /
@@ -7,6 +7,7 @@ Disallow: /video/
 Disallow: /thanks
 Disallow: /kalendars/
 Disallow: /scenarijs/
+Disallow: /bookings/
 
 # AI assistants are explicitly welcome to read and cite this site,
 # including the reviews on /reviews/ and the project pages under /projects/.
@@ -32,5 +33,6 @@ Disallow: /video/
 Disallow: /thanks
 Disallow: /kalendars/
 Disallow: /scenarijs/
+Disallow: /bookings/
 
 Sitemap: https://roadchanger.com/sitemap.xml

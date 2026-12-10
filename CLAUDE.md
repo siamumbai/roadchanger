@@ -55,6 +55,7 @@
 - `/projects/` — projektu saraksts; katrs projekts savā mapē `/projects/<slug>/index.html`.
 - `/kalendars/` — **privāts kalendārs sadarbības māksliniekiem** (uzlikts 2026-10-02). `noindex`, robots.txt aizliegts, nav sitemap, nav navigācijā. Sk. sadaļu "Kalendārs" zemāk.
 - `/scenarijs/` — **privāti pasākumu scenāriji klientiem** (uzlikts 2026-10-02/03: paroles logs, Admin, scenārija tabula ar karti un kategorijām; PDF vēl nav). `noindex`, robots.txt aizliegts, nav sitemap, nav navigācijā. Sk. sadaļu "Scenārijs" zemāk.
+- `/bookings/` — **privāts cenu kalkulators klientiem** (uzlikts 2026-12-10). `noindex`, robots.txt aizliegts, nav sitemap, nav navigācijā. Sk. sadaļu "Bookings" zemāk.
 - `/thanks` — pateicības lapa pēc formas nosūtīšanas ("Thanks! The form was submitted successfully..." + Go back poga uz galveno lapu).
 
 ## Navigācija (galvenā lapa)
@@ -194,6 +195,19 @@ un pastāvīgs, īsinājums ir redirect. Abi noved uz to pašu profilu.
 - Mainot paroli, Admin izmet visus, kas ienāca ar veco. Valodu (`lang`) maina tikai admins.
 - Lietotāja lēmumi: iekrāsošana pagaidām oranža visiem; rindai var būt vairākas kategorijas; kategorijas var pievienot/dzēst (dzēst — paslēpts aiz "Labot");
   PDF: galvenais + 1 kategorija; valoda katram projektam, maina tikai admins.
+
+## Bookings `/bookings/` (uzlikts 2026-12-10)
+
+- Viens fails `roadchanger/bookings/index.html`, tas pats Firebase projekts `roadchanger-kalendars`, anonīmā pieteikšanās kā `/scenarijs/`.
+- Mērķis: klients, kurš prasa "cik maksā", saņem saiti un pats atķeksē pozīcijas — cenas mainās, apakšā "Kopā".
+- **Admin parole tā pati, kas /scenarijs/** (lapā `ADMIN_HASH` = tas pats SHA-256, kas `firestore.rules` → `scnAdmins`). Mainot admin paroli, jāmaina abās vietās.
+- Admin logā: **Cenas** (grupas ar virsrakstu, rindas: nosaukums, cena, "Ja ir arī X → cena", "Tikai kopā ar X", ↑ ↓, × ar "Izdzēst? Jā / Nē"; saglabājas automātiski) + **Paroles** (parole + piezīme, "Kopēt saiti", ×; redzams "Atvērts · N ierīcēs · pēdējoreiz …") + labajā pusē "Klients redz" priekšskatījums.
+- **Saite ar paroli:** `roadchanger.com/bookings#parole` atver kalkulatoru uzreiz. Parole pēc ieejas tiek noņemta no adreses joslas. Paroles nav reģistrjutīgas.
+- Dati: `bkConfig/main` = { groups: [{ id, title, items: [{ id, name, price, with: { citsId: cena }, needs: [id] }] }] };
+  `bkKeys/{sha256('bk:'+parole)}` = { pw, note, at } (lasa tikai admins); `bkMembers/{uid}` = { h, at } (kas ar kuru paroli ienāca).
+  Noteikumi: cenas lasa tikai, kamēr `bkKeys/h` eksistē — izdzēšot paroli, piekļuve pazūd visiem ar to.
+- Sākuma cenas (no lietotāja 2026-12-10): DJ vakaram (līdz 1.00) 600; Ceremonijā Sax 500, ar DJ vakaru 200; Skaņa un gaismas 500; grupa "Papildus (ņemot vērā pieejamību)": Uguns šovs 700, Arfa 600. Tālāk tās maina lietotājs pats Admin logā.
+- Pagaidām tikai latviski. Teksti "Cenas" un "Kopā" — no Claude chat melnraksta, lietotājs var lūgt mainīt.
 
 ## Favikons (uzlikts 2026-08-28)
 
