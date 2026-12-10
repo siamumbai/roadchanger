@@ -391,6 +391,21 @@
     // Vecajos datos withOther nav — tad "Skaņa un gaismas" (id sg) pēc noklusējuma tikai ar citu pozīciju.
     const withOtherOf = it => typeof it.withOther === 'boolean' ? it.withOther : it.id === 'sg';
 
+    // Savstarpējas saites ("A: ja ir arī B" un "B: ja ir arī A") dotu atlaidi divreiz.
+    // Paliek tikai augstāk sarakstā esošās pozīcijas saite; zemākās saite atpakaļ tiek ignorēta.
+    // list = visas pozīcijas secībā; atgriež Map id → { citsId: cena }.
+    function effectiveWith(list) {
+      const pos = new Map(list.map((it, i) => [it.id, i]));
+      const out = new Map();
+      list.forEach((it, i) => {
+        out.set(it.id, Object.fromEntries(Object.entries(it.with || {}).filter(([k]) => {
+          const j = pos.get(k);
+          return !(j < i && it.id in (out.get(k) || {}));
+        })));
+      });
+      return out;
+    }
+
     function makeCalc(root) {
       root.innerHTML = '';
       const card = el('div', 'price-card');
@@ -401,13 +416,13 @@
       card.append(wrap, total);
       root.appendChild(card);
 
-      let items = [];
+      let items = [], eff = new Map();
       const rows = new Map();
       const sel = new Set();
       const isAllowed = it => !withOtherOf(it) || items.some(o => o.id !== it.id && !withOtherOf(o) && sel.has(o.id));
       function priceOf(it) {
         let p = Number(it.price) || 0;
-        for (const [id, v] of Object.entries(it.with || {})) if (sel.has(id) && typeof v === 'number') p = Math.min(p, v);
+        for (const [id, v] of Object.entries(eff.get(it.id) || {})) if (sel.has(id) && typeof v === 'number') p = Math.min(p, v);
         return p;
       }
 
@@ -453,6 +468,7 @@
           }
           wrap.appendChild(box);
         }
+        eff = effectiveWith(items);
         for (const id of [...sel]) if (!rows.has(id)) sel.delete(id);
         if (!items.length) wrap.appendChild(el('div', 'calc-empty', '—'));
         update();
@@ -799,12 +815,13 @@
     const allItems = () => cfg.groups.flatMap(g => g.items);
 
     function clean(c) {
+      const eff = effectiveWith((c.groups || []).flatMap(g => g.items || []));
       return {
         groups: (c.groups || []).map(g => ({
           id: g.id || uid(), title: g.title || '',
           items: (g.items || []).map(it => ({
             id: it.id, name: it.name || '', price: Number(it.price) || 0,
-            with: Object.fromEntries(Object.entries(it.with || {}).filter(([, v]) => typeof v === 'number')),
+            with: Object.fromEntries(Object.entries(eff.get(it.id) || {}).filter(([, v]) => typeof v === 'number')),
             withOther: withOtherOf(it)
           }))
         }))
@@ -874,7 +891,13 @@
     function itemSelect(self, value, onChange) {
       const s = document.createElement('select');
       s.appendChild(new Option('—', ''));
-      for (const it of allItems()) if (it.id !== self.id) s.appendChild(new Option(it.name || '(bez nosaukuma)', it.id));
+      for (const it of allItems()) {
+        if (it.id === self.id) continue;
+        const o = new Option(it.name || '(bez nosaukuma)', it.id);
+        // Pozīcija, kurai jau ir "Ja ir arī <šī>", — saite atpakaļ dotu atlaidi divreiz.
+        if (self.id in (it.with || {})) { o.disabled = true; o.textContent += ' (jau ir saite uz šo)'; }
+        s.appendChild(o);
+      }
       s.value = value || '';
       s.addEventListener('change', () => onChange(s.value));
       return s;
@@ -914,7 +937,7 @@
           name.value = it.name || '';
           name.addEventListener('input', () => {
             it.name = name.value;
-            ed.querySelectorAll(`option[value="${it.id}"]`).forEach(o => { o.textContent = it.name || '(bez nosaukuma)'; });
+            ed.querySelectorAll(`option[value="${it.id}"]`).forEach(o => { o.textContent = (it.name || '(bez nosaukuma)') + (o.disabled ? ' (jau ir saite uz šo)' : ''); });
             save();
           });
           const tools = el('div', 'tools');
@@ -938,6 +961,7 @@
             withPrice.hidden = !v;
             withPrice.querySelector('input').value = v ? it.with[v] : '';
             save();
+            renderEditor(); // atjauno citu rindu sarakstus (saite atpakaļ vairs nav izvēlama)
           }), withPrice);
           const r2 = el('label', 'ed-rule');
           const wo = document.createElement('input');
