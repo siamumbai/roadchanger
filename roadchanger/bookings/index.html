@@ -188,6 +188,7 @@
     .confirm .yes { background: #A33A2A; border-color: #A33A2A; color: #fff; }
     .ed-rules { display: flex; flex-wrap: wrap; gap: 0.5rem 1.25rem; align-items: center; margin-top: 0.55rem; font-size: 0.85rem; color: #7A5C38; }
     .ed-rule { display: inline-flex; gap: 0.45rem; align-items: center; }
+    .ed-rule input[type=checkbox] { accent-color: #B07320; width: 1rem; height: 1rem; cursor: pointer; }
     .ed-rules select { padding: 0.4rem 0.6rem; border: 0.5px solid #E0CCA4; border-radius: 6px; background: #fff; font-size: 0.85rem; max-width: 13rem; }
     .ed-rules select:focus { outline: none; border-color: #B07320; }
     .add-link { color: #B07320; font-size: 0.88rem; padding: 0.6rem 0 0; letter-spacing: 0.03em; }
@@ -351,13 +352,13 @@
     const DEFAULT_CFG = {
       groups: [
         { id: 'g1', title: '', items: [
-          { id: 'dj', name: 'DJ vakaram (līdz 1.00)', price: 600, with: {}, needs: [] },
-          { id: 'cer', name: 'Ceremonijā Sax', price: 500, with: { dj: 200 }, needs: [] },
-          { id: 'sg', name: 'Skaņa un gaismas', price: 500, with: {}, needs: [] }
+          { id: 'dj', name: 'DJ vakaram (līdz 1.00)', price: 600, with: {} },
+          { id: 'cer', name: 'Ceremonijā Sax', price: 500, with: { dj: 200 } },
+          { id: 'sg', name: 'Skaņa un gaismas', price: 500, with: {}, withOther: true }
         ] },
         { id: 'g2', title: 'Papildus (ņemot vērā pieejamību)', items: [
-          { id: 'fire', name: 'Uguns šovs', price: 700, with: {}, needs: [] },
-          { id: 'arfa', name: 'Arfa', price: 600, with: {}, needs: [] }
+          { id: 'fire', name: 'Uguns šovs', price: 700, with: {} },
+          { id: 'arfa', name: 'Arfa', price: 600, with: {} }
         ] }
       ]
     };
@@ -384,9 +385,12 @@
     }
 
     // ---------- Cenu kalkulators (klientam un admina priekšskatījumam) ----------
-    // Pozīcija: { id, name, price, with: { citsId: cena }, needs: [id, ...] }
+    // Pozīcija: { id, name, price, with: { citsId: cena }, withOther: bool }
     //  with  — ja atzīmēts kāds no šiem, cena ir šī (piem. ceremonija 500 → ar DJ vakaru 200)
-    //  needs — var atzīmēt tikai kopā ar kādu no šiem
+    //  withOther — var atzīmēt tikai tad, ja atzīmēta vismaz viena cita (parasta) pozīcija (piem. Skaņa un gaismas)
+    // Vecajos datos withOther nav — tad "Skaņa un gaismas" (id sg) pēc noklusējuma tikai ar citu pozīciju.
+    const withOtherOf = it => typeof it.withOther === 'boolean' ? it.withOther : it.id === 'sg';
+
     function makeCalc(root) {
       root.innerHTML = '';
       const card = el('div', 'price-card');
@@ -400,7 +404,7 @@
       let items = [];
       const rows = new Map();
       const sel = new Set();
-      const isAllowed = it => !(it.needs && it.needs.length) || it.needs.some(id => sel.has(id));
+      const isAllowed = it => !withOtherOf(it) || items.some(o => o.id !== it.id && !withOtherOf(o) && sel.has(o.id));
       function priceOf(it) {
         let p = Number(it.price) || 0;
         for (const [id, v] of Object.entries(it.with || {})) if (sel.has(id) && typeof v === 'number') p = Math.min(p, v);
@@ -801,7 +805,7 @@
           items: (g.items || []).map(it => ({
             id: it.id, name: it.name || '', price: Number(it.price) || 0,
             with: Object.fromEntries(Object.entries(it.with || {}).filter(([, v]) => typeof v === 'number')),
-            needs: (it.needs || []).filter(Boolean)
+            withOther: withOtherOf(it)
           }))
         }))
       };
@@ -935,8 +939,12 @@
             withPrice.querySelector('input').value = v ? it.with[v] : '';
             save();
           }), withPrice);
-          const r2 = el('span', 'ed-rule');
-          r2.append('Tikai kopā ar', itemSelect(it, (it.needs || [])[0], v => { it.needs = v ? [v] : []; save(); }));
+          const r2 = el('label', 'ed-rule');
+          const wo = document.createElement('input');
+          wo.type = 'checkbox'; wo.checked = withOtherOf(it);
+          wo.addEventListener('change', () => { it.withOther = wo.checked; save(); });
+          r2.title = 'Var atķeksēt tikai tad, ja atķeksēta vismaz viena cita pozīcija';
+          r2.append(wo, 'Tikai, ja atzīmēts vēl kas');
           rules.append(r1, r2);
           row.appendChild(rules);
 
@@ -946,7 +954,7 @@
         const add = el('button', 'add-link', '+ Rinda');
         add.type = 'button';
         add.addEventListener('click', () => {
-          g.items.push({ id: uid(), name: '', price: 0, with: {}, needs: [] });
+          g.items.push({ id: uid(), name: '', price: 0, with: {} });
           renderEditor(); save(true);
           const names = $('editor').querySelectorAll('.ed-group')[gi].querySelectorAll('.f-name');
           names[names.length - 1]?.focus();
@@ -960,12 +968,11 @@
     function dropRefs(gone) {
       for (const it of allItems()) {
         it.with = Object.fromEntries(Object.entries(it.with || {}).filter(([k]) => !gone.has(k)));
-        it.needs = (it.needs || []).filter(k => !gone.has(k));
       }
     }
 
     $('add-group').addEventListener('click', () => {
-      cfg.groups.push({ id: uid(), title: '', items: [{ id: uid(), name: '', price: 0, with: {}, needs: [] }] });
+      cfg.groups.push({ id: uid(), title: '', items: [{ id: uid(), name: '', price: 0, with: {} }] });
       renderEditor(); save(true);
     });
   </script>

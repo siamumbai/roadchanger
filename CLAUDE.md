@@ -204,10 +204,10 @@ un pastāvīgs, īsinājums ir redirect. Abi noved uz to pašu profilu.
 - **Profili kā /scenarijs/ projekti (2026-12-10): profils = parole, katram profilam SAVAS cenas.** Klients ar paroli redz tikai sava profila piedāvājumu.
 - Admin → **Profili** (kartiņas: parole, piezīme, saite, "Atvērts · N ierīcēs · pēdējoreiz …"; pogas Dublēt / Kopēt saiti / Atvērt) + augšā "Parole + Piezīme + **+ Jauns profils**".
 - Atvērts profils: Parole (mainot parādās "Mainīt" — profils pārceļas uz jauno paroli, vecā saite vairs nestrādā), Piezīme, Kopēt saiti, Dublēt;
-  **Cenas** (grupas ar virsrakstu, rindas: nosaukums, cena, "Ja ir arī X → cena", "Tikai kopā ar X", ↑ ↓, × ar "Izdzēst? Jā / Nē"; saglabājas automātiski, statuss "Saglabāts"), apakšā "Izdzēst profilu"; labajā pusē "Klients redz".
+  **Cenas** (grupas ar virsrakstu, rindas: nosaukums, cena, "Ja ir arī X → cena", ķeksis "Tikai, ja atzīmēts vēl kas" (`withOther`, var atķeksēt tikai, ja atķeksēta vismaz viena cita pozīcija; vecajos datos pēc noklusējuma ieslēgts Skaņai un gaismām `sg`), ↑ ↓, × ar "Izdzēst? Jā / Nē"; saglabājas automātiski, statuss "Saglabāts"), apakšā "Izdzēst profilu"; labajā pusē "Klients redz".
 - **Dublēšana:** parolei klāt cipars — `kazas` → `kazas2`; vēlreiz → `kazas3`; ja `kazas2` pārdēvēts, nākamais atkal `kazas2` (pirmais brīvais). Kopē cenas un piezīmi.
 - **Saite ar paroli:** `roadchanger.com/bookings#parole` atver kalkulatoru uzreiz. Parole pēc ieejas tiek noņemta no adreses joslas. Paroles nav reģistrjutīgas.
-- Dati (h = sha256('bk:'+parole)): `bkKeys/{h}` = { pw, note, at } (tikai admins); `bkOffers/{h}` = { groups: [{ id, title, items: [{ id, name, price, with: { citsId: cena }, needs: [id] }] }], updatedAt };
+- Dati (h = sha256('bk:'+parole)): `bkKeys/{h}` = { pw, note, at } (tikai admins); `bkOffers/{h}` = { groups: [{ id, title, items: [{ id, name, price, with: { citsId: cena }, withOther }] }], updatedAt };
   `bkMembers/{uid}` = { h, at }. Noteikumi: `bkOffers/h` lasa tikai tas, kura `bkMembers.h == h`, un kamēr `bkKeys/h` eksistē.
   `bkConfig/main` — pirmās versijas kopīgās cenas, tagad tikai paraugs jauniem profiliem (tikai admins).
 - Sākuma cenas jaunam profilam (no lietotāja 2026-12-10, ja nav `bkConfig/main`): DJ vakaram (līdz 1.00) 600; Ceremonijā Sax 500, ar DJ vakaru 200; Skaņa un gaismas 500; grupa "Papildus (ņemot vērā pieejamību)": Uguns šovs 700, Arfa 600. Tālāk tās maina lietotājs pats Admin logā.
