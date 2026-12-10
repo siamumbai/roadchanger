@@ -195,6 +195,29 @@
     .ed-rule input[type=checkbox] { accent-color: #B07320; width: 1rem; height: 1rem; cursor: pointer; }
     .ed-rules select { padding: 0.4rem 0.6rem; border: 0.5px solid #E0CCA4; border-radius: 6px; background: #fff; font-size: 0.85rem; max-width: 13rem; }
     .ed-rules select:focus { outline: none; border-color: #B07320; }
+    /* Variāciju karte: rindā pozīcija, kolonnā — kas atķeksēts pirms tās; šūnā cena */
+    .map-block { margin-top: 2.5rem; }
+    .map-note { font-size: 0.85rem; color: #7A5C38; line-height: 1.6; margin-bottom: 0.9rem; }
+    .map-wrap {
+      overflow-x: auto; background: #fff; border: 0.5px solid #E0CCA4; border-radius: 12px;
+      box-shadow: 0 4px 18px rgba(44, 36, 22, 0.07);
+    }
+    .map { border-collapse: collapse; font-size: 0.85rem; width: 100%; }
+    .map th, .map td { padding: 0.5rem 0.45rem; text-align: center; border-bottom: 0.5px solid #F1E6D0; }
+    .map tbody tr:last-child th, .map tbody tr:last-child td { border-bottom: none; }
+    .map-cap { font-size: 0.72rem; letter-spacing: 0.1em; text-transform: uppercase; color: #B07320; font-weight: 400; }
+    .map-col { font-weight: 400; color: #7A5C38; min-width: 5.5rem; max-width: 7.5rem; vertical-align: bottom; line-height: 1.3; }
+    .map-row { text-align: left !important; font-weight: 400; min-width: 9rem; line-height: 1.3; padding-left: 0.9rem !important; }
+    .map-base { font-weight: 400; color: #A8916E; }
+    .map-basev { color: #A8916E; white-space: nowrap; }
+    .map-self { color: #D8C6A6; }
+    .map-in {
+      width: 4.8rem; padding: 0.35rem 0.45rem; border: 0.5px solid #E0CCA4; border-radius: 6px;
+      background: #fff; text-align: right; font-size: 0.85rem; font-variant-numeric: tabular-nums;
+    }
+    .map-in::placeholder { color: #D8C6A6; }
+    .map-in:focus { outline: none; border-color: #B07320; }
+    td.set .map-in { border-color: #B07320; background: #FDF5E6; color: #B07320; font-weight: 700; }
     .add-link { color: #B07320; font-size: 0.88rem; padding: 0.6rem 0 0; letter-spacing: 0.03em; }
     .add-link:hover { text-decoration: underline; }
 
@@ -315,6 +338,13 @@
           </div>
           <div id="editor"></div>
           <button class="btn btn-line btn-sm" id="add-group">+ Grupa</button>
+
+          <div class="map-block">
+            <div class="a-head"><h2 class="a-title">Karte</h2></div>
+            <p class="map-note">Rindā — pozīcija, kolonnā — kas atķeksēts pirms tās. Šūnā ieraksti cenu; tukša šūna = pamatcena. Pirmā atķeksētā pozīcija vienmēr maksā pamatcenu.</p>
+            <div class="map-wrap"><table class="map" id="map"></table></div>
+          </div>
+
           <div class="danger-zone" id="p-del-zone"></div>
         </div>
       </div>
@@ -395,21 +425,10 @@
     // Vecajos datos withOther nav — tad "Skaņa un gaismas" (id sg) pēc noklusējuma tikai ar citu pozīciju.
     const withOtherOf = it => typeof it.withOther === 'boolean' ? it.withOther : it.id === 'sg';
 
-    // Savstarpējas saites ("A: ja ir arī B" un "B: ja ir arī A") dotu atlaidi divreiz.
-    // Paliek tikai augstāk sarakstā esošās pozīcijas saite; zemākās saite atpakaļ tiek ignorēta.
-    // list = visas pozīcijas secībā; atgriež Map id → { citsId: cena }.
-    function effectiveWith(list) {
-      const pos = new Map(list.map((it, i) => [it.id, i]));
-      const out = new Map();
-      list.forEach((it, i) => {
-        out.set(it.id, Object.fromEntries(Object.entries(it.with || {}).filter(([k]) => {
-          const j = pos.get(k);
-          return !(j < i && it.id in (out.get(k) || {}));
-        })));
-      });
-      return out;
-    }
-
+    // Cena atkarīga no atķeksēšanas SECĪBAS (lietotāja lēmums 2026-12-10):
+    // pirmā atķeksētā pozīcija maksā pamatcenu; katrai nākamajai piemērojas tās variācija
+    // (with[citsId]), ja citsId atķeksēts PIRMS tās. Tā saites abos virzienos ir atļautas
+    // un atlaide nekad netiek piemērota divreiz.
     function makeCalc(root) {
       root.innerHTML = '';
       const card = el('div', 'price-card');
@@ -420,13 +439,22 @@
       card.append(wrap, total);
       root.appendChild(card);
 
-      let items = [], eff = new Map();
+      let items = [];
       const rows = new Map();
-      const sel = new Set();
-      const isAllowed = it => !withOtherOf(it) || items.some(o => o.id !== it.id && !withOtherOf(o) && sel.has(o.id));
+      const order = [];                       // atķeksētie id atķeksēšanas secībā
+      const ticked = id => order.includes(id);
+      const untick = id => { const i = order.indexOf(id); if (i >= 0) order.splice(i, 1); };
+      // Vai "a" ir atķeksēts pirms "b" (ja b vēl nav atķeksēts — tad b būtu nākamais)?
+      const before = (a, b) => {
+        const ia = order.indexOf(a);
+        if (ia < 0) return false;
+        const ib = order.indexOf(b);
+        return ib < 0 || ia < ib;
+      };
+      const isAllowed = it => !withOtherOf(it) || items.some(o => o.id !== it.id && !withOtherOf(o) && ticked(o.id));
       function priceOf(it) {
         let p = Number(it.price) || 0;
-        for (const [id, v] of Object.entries(eff.get(it.id) || {})) if (sel.has(id) && typeof v === 'number') p = Math.min(p, v);
+        for (const [id, v] of Object.entries(it.with || {})) if (typeof v === 'number' && before(id, it.id)) p = Math.min(p, v);
         return p;
       }
 
@@ -435,29 +463,34 @@
         let changed = true;
         while (changed) {
           changed = false;
-          for (const it of items) if (sel.has(it.id) && !isAllowed(it)) { sel.delete(it.id); changed = true; }
+          for (const it of items) if (ticked(it.id) && !isAllowed(it)) { untick(it.id); changed = true; }
         }
         let t = 0;
         for (const it of items) {
           const row = rows.get(it.id);
           const cb = row.querySelector('input');
-          const allowed = isAllowed(it), on = sel.has(it.id), p = priceOf(it);
+          const allowed = isAllowed(it), on = ticked(it.id), p = priceOf(it);
           cb.checked = on; cb.disabled = !allowed;
           row.classList.toggle('on', on);
           row.classList.toggle('off', !allowed);
           row.querySelector('.old').textContent = p !== (Number(it.price) || 0) ? fmt(Number(it.price) || 0) : '';
           row.querySelector('.now').textContent = fmt(p);
-          row.querySelectorAll('.hint').forEach(h => h.classList.toggle('active', sel.has(h.dataset.id)));
+          // Paskaidrojums: brūns ar ✓, ja variācija piemērojas; paslēpts, ja tā vairs nevar piemēroties
+          // (šī pozīcija atķeksēta pirmā, otra — vēlāk).
+          row.querySelectorAll('.hint').forEach(h => {
+            const id = h.dataset.id;
+            h.classList.toggle('active', before(id, it.id));
+            h.hidden = on && ticked(id) && !before(id, it.id);
+          });
           if (on) t += p;
         }
         sum.textContent = fmt(t);
       }
 
       function set(cfg, reset) {
-        if (reset) sel.clear();
+        if (reset) order.length = 0;
         wrap.innerHTML = '';
         items = []; rows.clear();
-        const hintsFor = [];
         for (const g of cfg.groups || []) {
           if (!g.items || !g.items.length) continue;
           const box = el('div', 'group');
@@ -467,26 +500,24 @@
             const row = el('label', 'row');
             row.innerHTML = '<input type="checkbox" /><span class="box"></span><span class="name"></span><span class="price"><span class="old"></span><span class="now"></span></span>';
             row.querySelector('.name').textContent = it.name;
-            hintsFor.push([it, row]);
             const cb = row.querySelector('input');
-            cb.addEventListener('change', () => { cb.checked ? sel.add(it.id) : sel.delete(it.id); update(); });
+            cb.addEventListener('change', () => { cb.checked ? order.push(it.id) : untick(it.id); update(); });
             rows.set(it.id, row);
             box.appendChild(row);
           }
           wrap.appendChild(box);
         }
-        eff = effectiveWith(items);
-        // Zem pozīcijas ar atlaidi: "Kopā ar <cita pozīcija> — <cena>"
+        // Zem pozīcijas ar variāciju: "Kopā ar <cita pozīcija> — <cena>"
         const nameOf = new Map(items.map(i => [i.id, i.name]));
-        for (const [it, row] of hintsFor) {
-          for (const [id, v] of Object.entries(eff.get(it.id) || {})) {
-            if (!nameOf.has(id) || typeof v !== 'number') continue;
+        for (const it of items) {
+          for (const [id, v] of Object.entries(it.with || {})) {
+            if (!nameOf.has(id) || id === it.id || typeof v !== 'number') continue;
             const h = el('span', 'hint', `Kopā ar ${nameOf.get(id)} — ${fmt(v)}`);
             h.dataset.id = id;
-            row.querySelector('.name').appendChild(h);
+            rows.get(it.id).querySelector('.name').appendChild(h);
           }
         }
-        for (const id of [...sel]) if (!rows.has(id)) sel.delete(id);
+        for (const id of [...order]) if (!rows.has(id)) untick(id);
         if (!items.length) wrap.appendChild(el('div', 'calc-empty', '—'));
         update();
       }
@@ -832,13 +863,12 @@
     const allItems = () => cfg.groups.flatMap(g => g.items);
 
     function clean(c) {
-      const eff = effectiveWith((c.groups || []).flatMap(g => g.items || []));
       return {
         groups: (c.groups || []).map(g => ({
           id: g.id || uid(), title: g.title || '',
           items: (g.items || []).map(it => ({
             id: it.id, name: it.name || '', price: Number(it.price) || 0,
-            with: Object.fromEntries(Object.entries(eff.get(it.id) || {}).filter(([, v]) => typeof v === 'number')),
+            with: Object.fromEntries(Object.entries(it.with || {}).filter(([k, v]) => k !== it.id && typeof v === 'number')),
             withOther: withOtherOf(it)
           }))
         }))
@@ -905,21 +935,6 @@
       w.append(inp, el('span', '', '€'));
       return w;
     }
-    function itemSelect(self, value, onChange) {
-      const s = document.createElement('select');
-      s.appendChild(new Option('—', ''));
-      for (const it of allItems()) {
-        if (it.id === self.id) continue;
-        const o = new Option(it.name || '(bez nosaukuma)', it.id);
-        // Pozīcija, kurai jau ir "Ja ir arī <šī>", — saite atpakaļ dotu atlaidi divreiz.
-        if (self.id in (it.with || {})) { o.disabled = true; o.textContent += ' (jau ir saite uz šo)'; }
-        s.appendChild(o);
-      }
-      s.value = value || '';
-      s.addEventListener('change', () => onChange(s.value));
-      return s;
-    }
-
     function renderEditor() {
       const ed = $('editor');
       ed.innerHTML = '';
@@ -954,7 +969,7 @@
           name.value = it.name || '';
           name.addEventListener('input', () => {
             it.name = name.value;
-            ed.querySelectorAll(`option[value="${it.id}"]`).forEach(o => { o.textContent = (it.name || '(bez nosaukuma)') + (o.disabled ? ' (jau ir saite uz šo)' : ''); });
+            document.querySelectorAll(`#map [data-name-id="${it.id}"]`).forEach(e => { e.textContent = it.name || '(bez nosaukuma)'; });
             save();
           });
           const tools = el('div', 'tools');
@@ -963,30 +978,18 @@
             toolButton('↓', 'Uz leju', () => { moveIn(g.items, ii, 1); renderEditor(); save(true); }, ii === g.items.length - 1),
             delButton(() => { g.items.splice(ii, 1); dropRefs(new Set([it.id])); renderEditor(); save(true); })
           );
-          line.append(name, money(it.price, v => { it.price = v; save(); }), tools);
+          line.append(name, money(it.price, v => { it.price = v; updateMapBase(it); save(); }), tools);
           row.appendChild(line);
 
           // Noteikumi: cena, ja atzīmēts arī kas cits; un "tikai kopā ar".
           const rules = el('div', 'ed-rules');
-          const withId = Object.keys(it.with || {})[0] || '';
-          const r1 = el('span', 'ed-rule');
-          const withPrice = money(withId ? it.with[withId] : '', v => { const k = Object.keys(it.with || {})[0]; if (k) { it.with = { [k]: v }; save(); } }, true);
-          withPrice.hidden = !withId;
-          r1.append('Ja ir arī', itemSelect(it, withId, v => {
-            const old = Object.values(it.with || {})[0];
-            it.with = v ? { [v]: typeof old === 'number' ? old : (Number(it.price) || 0) } : {};
-            withPrice.hidden = !v;
-            withPrice.querySelector('input').value = v ? it.with[v] : '';
-            save();
-            renderEditor(); // atjauno citu rindu sarakstus (saite atpakaļ vairs nav izvēlama)
-          }), withPrice);
           const r2 = el('label', 'ed-rule');
           const wo = document.createElement('input');
           wo.type = 'checkbox'; wo.checked = withOtherOf(it);
           wo.addEventListener('change', () => { it.withOther = wo.checked; save(); });
           r2.title = 'Var atķeksēt tikai tad, ja atķeksēta vismaz viena cita pozīcija';
           r2.append(wo, 'Tikai, ja atzīmēts vēl kas');
-          rules.append(r1, r2);
+          rules.append(r2);
           row.appendChild(rules);
 
           box.appendChild(row);
@@ -1003,6 +1006,59 @@
         box.appendChild(add);
         ed.appendChild(box);
       });
+      renderMap();
+    }
+
+    // ---------- Admin: variāciju karte ----------
+    // Šūna (rinda R, kolonna K) = R cena, ja K atķeksēts pirms R → R.with[K]. Tukša = pamatcena.
+    function renderMap() {
+      const list = allItems();
+      const t = $('map');
+      t.replaceChildren();
+      const nm = it => it.name || '(bez nosaukuma)';
+
+      const thead = el('thead');
+      const cap = el('tr');
+      const c0 = el('th'); c0.colSpan = 2;
+      const c1 = el('th', 'map-cap', 'Ja pirms tam atķeksēts:'); c1.colSpan = list.length;
+      cap.append(c0, c1);
+      const hr = el('tr');
+      hr.append(el('th', 'map-row', ''), el('th', 'map-base', 'Pamatcena'));
+      for (const c of list) { const th = el('th', 'map-col', nm(c)); th.dataset.nameId = c.id; hr.append(th); }
+      thead.append(cap, hr);
+
+      const tb = el('tbody');
+      for (const r of list) {
+        const tr = el('tr');
+        const th = el('th', 'map-row', nm(r)); th.dataset.nameId = r.id;
+        const base = el('td', 'map-basev', fmt(Number(r.price) || 0)); base.dataset.baseId = r.id;
+        tr.append(th, base);
+        for (const c of list) {
+          const td = el('td');
+          if (c.id === r.id) { td.className = 'map-self'; td.textContent = '–'; tr.append(td); continue; }
+          const inp = el('input', 'map-in');
+          inp.type = 'number'; inp.min = '0'; inp.step = '10'; inp.inputMode = 'numeric';
+          inp.placeholder = String(Number(r.price) || 0);
+          inp.dataset.baseFor = r.id;
+          inp.title = `${nm(r)}, ja pirms tam atķeksēts ${nm(c)}`;
+          const v = (r.with || {})[c.id];
+          if (typeof v === 'number') { inp.value = v; td.classList.add('set'); }
+          inp.addEventListener('input', () => {
+            r.with = { ...(r.with || {}) };
+            if (inp.value === '') delete r.with[c.id]; else r.with[c.id] = Number(inp.value);
+            td.classList.toggle('set', inp.value !== '');
+            save();
+          });
+          td.append(inp);
+          tr.append(td);
+        }
+        tb.append(tr);
+      }
+      t.append(thead, tb);
+    }
+    function updateMapBase(it) {
+      document.querySelectorAll(`#map [data-base-id="${it.id}"]`).forEach(e => { e.textContent = fmt(Number(it.price) || 0); });
+      document.querySelectorAll(`#map [data-base-for="${it.id}"]`).forEach(e => { e.placeholder = String(Number(it.price) || 0); });
     }
 
     // Izdzēstas pozīcijas izņem arī no citu pozīciju noteikumiem.
