@@ -698,7 +698,10 @@
     const sameAsSaved = st => lastSaved && st.text === lastSaved.text && st.call === lastSaved.call && st.phone === lastSaved.phone && selKey(st) === selKey(lastSaved);
     const isEmpty = st => !st.text.trim() && !st.call && !st.phone && !st.sel.length;
     function cNoteState(t, err) { const e = $('c-note-state'); e.textContent = t; e.className = 'save-state' + (err ? ' err' : ''); }
-    function refreshSaveBtn() { const st = noteState(); $('c-note-save').disabled = !draftId && (isEmpty(st) || sameAsSaved(st)); }
+    // Nav ko saglabāt: tas pats, kas saglabāts, vai tukšs, ja arī iepriekš nekā nebija.
+    // Tukšu var saglabāt, ja iepriekš bija ķeksis/teksts — lai pirms sūtīšanas klientam viss būtu tīrs.
+    const nothingToSave = st => !draftId && (sameAsSaved(st) || (isEmpty(st) && (!lastSaved || isEmpty(lastSaved))));
+    function refreshSaveBtn() { $('c-note-save').disabled = nothingToSave(noteState()); }
     function setCall(v) {
       callAns = v;
       document.querySelectorAll('.yn [data-call]').forEach(b => b.classList.toggle('on', b.dataset.call === v));
@@ -726,7 +729,7 @@
     async function writeNote(saved) {
       if (!noteH || !auth.currentUser) return;
       const st = noteState();
-      if (!draftId && (isEmpty(st) || sameAsSaved(st))) { refreshSaveBtn(); return; }
+      if (nothingToSave(st)) { refreshSaveBtn(); return; }
       const id = draftId || uid();
       try {
         await setDoc(doc(db, 'bkNotes', noteH, 'versions', id), { ...st, uid: auth.currentUser.uid, at: serverTimestamp(), saved });
