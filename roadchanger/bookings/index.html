@@ -139,7 +139,9 @@
     .c-note textarea.field { min-height: 8rem; resize: vertical; font-family: inherit; line-height: 1.5; }
     .c-note-foot { display: flex; justify-content: flex-end; align-items: center; gap: 1rem; margin-top: 1.25rem; }
     .c-note-foot .btn:disabled { opacity: 0.55; cursor: default; }
-    .c-note-done { font-size: 0.95rem; color: #6B5035; white-space: nowrap; }
+    /* "Došu ziņu 😉" ārpus plūsmas pa labi no pogas — poga paliek savā vietā */
+    .save-wrap { position: relative; display: inline-flex; }
+    .c-note-done { position: absolute; left: 100%; top: 50%; transform: translateY(-50%); margin-left: 1rem; font-size: 0.95rem; color: #6B5035; white-space: nowrap; }
     .note-v .sel { margin-top: 0.4rem; font-size: 0.85rem; color: #2C2416; }
     .note-v .sel div { display: flex; justify-content: space-between; gap: 1rem; }
     .note-v .sel .tot { border-top: 0.5px solid #EAD9B8; margin-top: 0.25rem; padding-top: 0.25rem; font-weight: 700; }
@@ -281,10 +283,10 @@
       .a-preview { position: static; }
     }
     @media (max-width: 768px) {
-      /* Telefonā ārpus tabulas vietas nav — bultiņa rindas galā aiz cenas */
+      /* Telefonā bultiņu nav (lietotāja lēmums 2026-12-11) */
       .go-layer { display: none; }
-      .row.has-go { grid-template-columns: 1.4rem minmax(0, 1fr) auto auto; }
-      .go-in { display: flex; position: static; transform: none; width: 1.9rem; height: 1.9rem; margin-right: -0.3rem; }
+      /* Telefonā pa labi vietas nav — "Došu ziņu 😉" pa kreisi no pogas, poga paliek vietā */
+      .c-note-done { left: auto; right: 100%; margin-left: 0; margin-right: 1rem; }
       /* iPhone pietuvina lapu, ja ievades lauka burti < 16px (ar zoom 0.9) — tāpēc telefonā lielāki */
       .field, textarea.field, input, textarea, select { font-size: 18px; }
       nav { padding: 0.75rem 1rem; }
@@ -331,7 +333,7 @@
       <h1 class="prices-title">Cenas</h1>
       <div id="client-calc"></div>
       <div class="c-note">
-        <label class="c-note-label" for="c-note">Vai vēlaties kaut ko jautāt vai noprecizēt?</label>
+        <label class="c-note-label" for="c-note">Vai vēlaties ko jautāt vai noprecizēt?</label>
         <textarea class="field" id="c-note" rows="5"></textarea>
         <div class="c-call">
           <div class="c-call-q">
@@ -342,8 +344,10 @@
         </div>
         <div class="c-note-foot">
           <span class="save-state" id="c-note-state"></span>
-          <button class="btn btn-brown" type="button" id="c-note-save" disabled>Saglabāt</button>
-          <span class="c-note-done" id="c-note-done" hidden>Došu ziņu 😉</span>
+          <span class="save-wrap">
+            <button class="btn btn-brown" type="button" id="c-note-save" disabled>Saglabāt</button>
+            <span class="c-note-done" id="c-note-done" hidden>Došu ziņu 😉</span>
+          </span>
         </div>
       </div>
     </div>
@@ -425,7 +429,7 @@
         <div class="a-head"><h2 class="a-title">Klients redz</h2></div>
         <div id="preview-calc"></div>
         <div class="a-notes">
-          <h3 class="a-sub">Vai vēlaties kaut ko jautāt vai noprecizēt?</h3>
+          <h3 class="a-sub">Vai vēlaties ko jautāt vai noprecizēt?</h3>
           <div id="p-notes"></div>
         </div>
       </div>
