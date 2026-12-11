@@ -220,7 +220,6 @@
     }
     .map-in::placeholder { color: #D8C6A6; }
     .map-in:focus { outline: none; border-color: #B07320; }
-    .map-diff { display: block; font-size: 0.72rem; color: #B07320; margin-top: 0.2rem; min-height: 1em; font-variant-numeric: tabular-nums; }
     td.set .map-in { border-color: #B07320; background: #FDF5E6; color: #B07320; font-weight: 700; }
     .add-link { color: #B07320; font-size: 0.88rem; padding: 0.6rem 0 0; letter-spacing: 0.03em; }
     .add-link:hover { text-decoration: underline; }
@@ -351,7 +350,7 @@
 
           <div class="map-block">
             <div class="a-head"><h2 class="a-title">Karte</h2></div>
-            <p class="map-note">Rindā — pozīcija, kolonnā — kas atķeksēts pirms tās. Šūnā ieraksti cenu; tukša šūna = pamatcena. Pirmā atķeksētā pozīcija vienmēr maksā pamatcenu.</p>
+            <p class="map-note">Rindā — pozīcija, kolonnā — kas atķeksēts pirms tās. Šūnā ieraksti atlaidi; tukša šūna = bez atlaides. Pirmā atķeksētā pozīcija vienmēr maksā pamatcenu.</p>
             <div class="map-wrap"><table class="map" id="map"></table></div>
           </div>
 
@@ -396,13 +395,13 @@
     const DEFAULT_CFG = {
       groups: [
         { id: 'g1', title: '', items: [
-          { id: 'dj', name: 'DJ vakaram (līdz 1.00)', price: 600, with: {} },
-          { id: 'cer', name: 'Ceremonijā Sax', price: 500, with: { dj: 200 } },
-          { id: 'sg', name: 'Skaņa un gaismas', price: 500, with: {}, withOther: true }
+          { id: 'dj', name: 'DJ vakaram (līdz 1.00)', price: 600, off: {} },
+          { id: 'cer', name: 'Ceremonijā Sax', price: 500, off: { dj: 300 } },
+          { id: 'sg', name: 'Skaņa un gaismas', price: 500, off: {}, withOther: true }
         ] },
         { id: 'g2', title: 'Papildus (ņemot vērā pieejamību)', items: [
-          { id: 'fire', name: 'Uguns šovs', price: 700, with: {} },
-          { id: 'arfa', name: 'Arfa', price: 600, with: {} }
+          { id: 'fire', name: 'Uguns šovs', price: 700, off: {} },
+          { id: 'arfa', name: 'Arfa', price: 600, off: {} }
         ] }
       ]
     };
@@ -429,15 +428,22 @@
     }
 
     // ---------- Cenu kalkulators (klientam un admina priekšskatījumam) ----------
-    // Pozīcija: { id, name, price, with: { citsId: cena }, withOther: bool }
-    //  with  — ja atzīmēts kāds no šiem, cena ir šī (piem. ceremonija 500 → ar DJ vakaru 200)
+    // Pozīcija: { id, name, price, off: { citsId: atlaide }, withOther: bool }
+    //  off   — ja citsId atķeksēts pirms šīs, no cenas atņem atlaidi (piem. ceremonija 500, off.dj 300 → 200)
+    //  Vecajos datos bija with: { citsId: gala cena } — offOf() to pārrēķina atlaidē (cena − gala cena).
     //  withOther — var atzīmēt tikai tad, ja atzīmēta vismaz viena cita (parasta) pozīcija (piem. Skaņa un gaismas)
     // Vecajos datos withOther nav — tad "Skaņa un gaismas" (id sg) pēc noklusējuma tikai ar citu pozīciju.
     const withOtherOf = it => typeof it.withOther === 'boolean' ? it.withOther : it.id === 'sg';
+    function offOf(it) {
+      if (it.off && typeof it.off === 'object') return it.off;
+      const base = Number(it.price) || 0, o = {};
+      for (const [k, v] of Object.entries(it.with || {})) if (typeof v === 'number' && base - v > 0) o[k] = base - v;
+      return o;
+    }
 
     // Cena atkarīga no atķeksēšanas SECĪBAS (lietotāja lēmums 2026-12-10):
     // pirmā atķeksētā pozīcija maksā pamatcenu; katrai nākamajai piemērojas tās variācija
-    // (with[citsId]), ja citsId atķeksēts PIRMS tās. Tā saites abos virzienos ir atļautas
+    // (off[citsId] — atlaide), ja citsId atķeksēts PIRMS tās. Tā saites abos virzienos ir atļautas
     // un atlaide nekad netiek piemērota divreiz.
     function makeCalc(root) {
       root.innerHTML = '';
@@ -463,9 +469,10 @@
       };
       const isAllowed = it => !withOtherOf(it) || items.some(o => o.id !== it.id && !withOtherOf(o) && ticked(o.id));
       function priceOf(it) {
-        let p = Number(it.price) || 0;
-        for (const [id, v] of Object.entries(it.with || {})) if (typeof v === 'number' && before(id, it.id)) p = Math.min(p, v);
-        return p;
+        const base = Number(it.price) || 0;
+        let off = 0;
+        for (const [id, v] of Object.entries(offOf(it))) if (typeof v === 'number' && before(id, it.id)) off = Math.max(off, v);
+        return Math.max(0, base - off);
       }
 
       function update() {
@@ -858,7 +865,7 @@
           id: g.id || uid(), title: g.title || '',
           items: (g.items || []).map(it => ({
             id: it.id, name: it.name || '', price: Number(it.price) || 0,
-            with: Object.fromEntries(Object.entries(it.with || {}).filter(([k, v]) => k !== it.id && typeof v === 'number')),
+            off: Object.fromEntries(Object.entries(offOf(it)).filter(([k, v]) => k !== it.id && typeof v === 'number' && v > 0)),
             withOther: withOtherOf(it)
           }))
         }))
@@ -988,7 +995,7 @@
         const add = el('button', 'add-link', '+ Rinda');
         add.type = 'button';
         add.addEventListener('click', () => {
-          g.items.push({ id: uid(), name: '', price: 0, with: {} });
+          g.items.push({ id: uid(), name: '', price: 0, off: {} });
           renderEditor(); save(true);
           const names = $('editor').querySelectorAll('.ed-group')[gi].querySelectorAll('.f-name');
           names[names.length - 1]?.focus();
@@ -1000,7 +1007,7 @@
     }
 
     // ---------- Admin: variāciju karte ----------
-    // Šūna (rinda R, kolonna K) = R cena, ja K atķeksēts pirms R → R.with[K]. Tukša = pamatcena.
+    // Šūna (rinda R, kolonna K) = R atlaide, ja K atķeksēts pirms R → R.off[K]. Tukša = bez atlaides.
     function renderMap() {
       const list = allItems();
       const t = $('map');
@@ -1028,28 +1035,18 @@
           if (c.id === r.id) { td.className = 'map-self'; td.textContent = '–'; tr.append(td); continue; }
           const inp = el('input', 'map-in');
           inp.type = 'number'; inp.min = '0'; inp.step = '10'; inp.inputMode = 'numeric';
-          inp.placeholder = String(Number(r.price) || 0);
-          inp.dataset.baseFor = r.id;
-          inp.title = `${nm(r)}, ja pirms tam atķeksēts ${nm(c)}`;
-          // Zem šūnas starpība pret pamatcenu, piem. "−200".
-          const diff = el('span', 'map-diff');
-          diff.dataset.diffFor = r.id;
-          const showDiff = () => {
-            const d = inp.value === '' ? 0 : Number(inp.value) - (Number(r.price) || 0);
-            diff.textContent = d ? (d < 0 ? '−' : '+') + new Intl.NumberFormat('lv-LV').format(Math.abs(d)) : '';
-          };
-          diff.update = showDiff;
-          const v = (r.with || {})[c.id];
+          inp.title = `${nm(r)}: atlaide, ja pirms tam atķeksēts ${nm(c)}`;
+          const v = offOf(r)[c.id];
           if (typeof v === 'number') { inp.value = v; td.classList.add('set'); }
-          showDiff();
           inp.addEventListener('input', () => {
-            r.with = { ...(r.with || {}) };
-            if (inp.value === '') delete r.with[c.id]; else r.with[c.id] = Number(inp.value);
+            r.off = { ...offOf(r) };
+            delete r.with;
+            const n = Number(inp.value);
+            if (inp.value === '' || !(n > 0)) delete r.off[c.id]; else r.off[c.id] = n;
             td.classList.toggle('set', inp.value !== '');
-            showDiff();
             save();
           });
-          td.append(inp, diff);
+          td.append(inp);
           tr.append(td);
         }
         tb.append(tr);
@@ -1058,19 +1055,18 @@
     }
     function updateMapBase(it) {
       document.querySelectorAll(`#map [data-base-id="${it.id}"]`).forEach(e => { e.textContent = fmt(Number(it.price) || 0); });
-      document.querySelectorAll(`#map [data-base-for="${it.id}"]`).forEach(e => { e.placeholder = String(Number(it.price) || 0); });
-      document.querySelectorAll(`#map [data-diff-for="${it.id}"]`).forEach(e => e.update());
     }
 
     // Izdzēstas pozīcijas izņem arī no citu pozīciju noteikumiem.
     function dropRefs(gone) {
       for (const it of allItems()) {
-        it.with = Object.fromEntries(Object.entries(it.with || {}).filter(([k]) => !gone.has(k)));
+        it.off = Object.fromEntries(Object.entries(offOf(it)).filter(([k]) => !gone.has(k)));
+        delete it.with;
       }
     }
 
     $('add-group').addEventListener('click', () => {
-      cfg.groups.push({ id: uid(), title: '', items: [{ id: uid(), name: '', price: 0, with: {} }] });
+      cfg.groups.push({ id: uid(), title: '', items: [{ id: uid(), name: '', price: 0, off: {} }] });
       renderEditor(); save(true);
     });
   </script>
