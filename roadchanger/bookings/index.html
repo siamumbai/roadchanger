@@ -350,7 +350,7 @@
 
           <div class="map-block">
             <div class="a-head"><h2 class="a-title">Karte</h2></div>
-            <p class="map-note">Rindā — pozīcija, kolonnā — kas atķeksēts pirms tās. Šūnā ieraksti atlaidi; tukša šūna = bez atlaides. Pirmā atķeksētā pozīcija vienmēr maksā pamatcenu.</p>
+            <p class="map-note">Rindā — pozīcija, kolonnā — kas atķeksēts kopā ar to. Šūnā ieraksti atlaidi; tukša šūna = bez atlaides. Pārim piemērojas lielākā no abām atlaidēm.</p>
             <div class="map-wrap"><table class="map" id="map"></table></div>
           </div>
 
@@ -1019,7 +1019,7 @@
       const thead = el('thead');
       const cap = el('tr');
       const c0 = el('th'); c0.colSpan = 2;
-      const c1 = el('th', 'map-cap', 'Ja pirms tam atķeksēts:'); c1.colSpan = list.length;
+      const c1 = el('th', 'map-cap', 'Ja atķeksēts arī:'); c1.colSpan = list.length;
       cap.append(c0, c1);
       const hr = el('tr');
       hr.append(el('th', 'map-row', ''), el('th', 'map-base', 'Pamatcena'));
@@ -1037,7 +1037,7 @@
           if (c.id === r.id) { td.className = 'map-self'; td.textContent = '–'; tr.append(td); continue; }
           const inp = el('input', 'map-in');
           inp.type = 'number'; inp.min = '0'; inp.step = '10'; inp.inputMode = 'numeric';
-          inp.title = `${nm(r)}: atlaide, ja pirms tam atķeksēts ${nm(c)}`;
+          inp.title = `${nm(r)}: atlaide, ja atķeksēts arī ${nm(c)}`;
           const v = offOf(r)[c.id];
           if (typeof v === 'number') { inp.value = v; td.classList.add('set'); }
           inp.addEventListener('input', () => {
