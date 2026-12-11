@@ -119,12 +119,22 @@
     .c-note { margin-top: 2rem; }
     .c-note-label { display: block; font-family: 'Libre Baskerville', Georgia, serif; font-size: 1.15rem; margin-bottom: 0.75rem; color: #2C2416; }
     .c-note textarea.field { min-height: 8rem; resize: vertical; font-family: inherit; line-height: 1.5; }
-    .c-note-foot { display: flex; justify-content: flex-end; align-items: center; gap: 1rem; margin-top: 0.75rem; }
+    .c-note-foot { display: flex; justify-content: flex-end; align-items: center; gap: 1rem; margin-top: 1.25rem; }
+    .c-note-foot .btn:disabled { opacity: 0.4; cursor: default; }
+    .c-call { margin-top: 1.5rem; }
+    .c-call-q { display: flex; align-items: center; gap: 1rem; flex-wrap: wrap; }
+    .c-call-q .c-note-label { margin: 0; }
+    .yn { display: inline-flex; border: 0.5px solid #E0CCA4; border-radius: 8px; overflow: hidden; background: #fff; }
+    .yn button { padding: 0.5rem 1.1rem; font-size: 0.9rem; color: #6B5035; }
+    .yn button + button { border-left: 0.5px solid #E0CCA4; }
+    .yn button.on { background: #B07320; color: #fff; }
+    .c-phone { margin-top: 0.75rem; max-width: 18rem; }
     /* Admin: komentāru versijas zem "Klients redz" */
     .a-notes { margin-top: 2rem; }
     .a-sub { font-family: 'Libre Baskerville', Georgia, serif; font-size: 1.1rem; font-weight: 700; margin-bottom: 0.75rem; }
     .note-v { background: #fff; border: 0.5px solid #E0CCA4; border-radius: 8px; padding: 0.75rem 0.9rem; margin-bottom: 0.6rem; box-shadow: 0 1px 4px rgba(44,36,22,0.05); }
     .note-v .when { font-size: 0.78rem; color: #A8916E; margin-bottom: 0.35rem; }
+    .note-v .call { font-size: 0.85rem; color: #6B5035; margin-top: 0.35rem; }
     .note-v .txt { white-space: pre-wrap; word-break: break-word; font-size: 0.92rem; line-height: 1.5; color: #2C2416; }
     .note-v.draft { opacity: 0.6; }
     .notes-empty { font-size: 0.88rem; color: #A8916E; }
@@ -293,11 +303,18 @@
       <h1 class="prices-title">Cenas</h1>
       <div id="client-calc"></div>
       <div class="c-note">
-        <label class="c-note-label" for="c-note">Komentārs / jautājums</label>
+        <label class="c-note-label" for="c-note">Vai vēlieties kaut ko jautāt vai noprecizēt?</label>
         <textarea class="field" id="c-note" rows="5"></textarea>
+        <div class="c-call">
+          <div class="c-call-q">
+            <span class="c-note-label">Vai sazvanāmies?</span>
+            <span class="yn"><button type="button" data-call="ja">Jā</button><button type="button" data-call="ne">Nē</button></span>
+          </div>
+          <input class="field c-phone" id="c-phone" type="tel" placeholder="Tālruņa numurs" autocomplete="tel" hidden />
+        </div>
         <div class="c-note-foot">
           <span class="save-state" id="c-note-state"></span>
-          <button class="btn btn-dark" type="button" id="c-note-save">Saglabāt</button>
+          <button class="btn btn-brown" type="button" id="c-note-save" disabled>Saglabāt</button>
         </div>
       </div>
     </div>
@@ -379,7 +396,7 @@
         <div class="a-head"><h2 class="a-title">Klients redz</h2></div>
         <div id="preview-calc"></div>
         <div class="a-notes">
-          <h3 class="a-sub">Komentārs / jautājums</h3>
+          <h3 class="a-sub">Vai vēlieties kaut ko jautāt vai noprecizēt?</h3>
           <div id="p-notes"></div>
         </div>
       </div>
@@ -574,39 +591,60 @@
     // Admins redz visas versijas zem "Klients redz".
     const notesCol = h => collection(db, 'bkNotes', h, 'versions');
     const tsMs = v => (v && v.toMillis ? v.toMillis() : 0);
-    let noteH = null, draftId = null, lastSaved = null, cNoteTimer = null;
-    function cNoteState(t, err) { const st = $('c-note-state'); st.textContent = t; st.className = 'save-state' + (err ? ' err' : ''); }
+    // Versijā: text, call ('ja' | 'ne' | ''), phone. Poga "Saglabāt" bāla, kamēr nav nekā jauna.
+    let noteH = null, draftId = null, lastSaved = null, cNoteTimer = null, callAns = '';
+    const noteState = () => ({ text: $('c-note').value, call: callAns, phone: callAns === 'ja' ? $('c-phone').value.trim() : '' });
+    const sameAsSaved = st => lastSaved && st.text === lastSaved.text && st.call === lastSaved.call && st.phone === lastSaved.phone;
+    const isEmpty = st => !st.text.trim() && !st.call && !st.phone;
+    function cNoteState(t, err) { const e = $('c-note-state'); e.textContent = t; e.className = 'save-state' + (err ? ' err' : ''); }
+    function refreshSaveBtn() { const st = noteState(); $('c-note-save').disabled = !draftId && (isEmpty(st) || sameAsSaved(st)); }
+    function setCall(v) {
+      callAns = v;
+      document.querySelectorAll('.yn [data-call]').forEach(b => b.classList.toggle('on', b.dataset.call === v));
+      $('c-phone').hidden = v !== 'ja';
+    }
     async function loadClientNote(h) {
       noteH = h; draftId = null; lastSaved = null;
-      $('c-note').value = ''; cNoteState('');
+      $('c-note').value = ''; $('c-phone').value = ''; setCall(''); cNoteState('');
       try {
         const vs = (await getDocs(notesCol(h))).docs.map(d => ({ id: d.id, ...d.data() }))
           .sort((a, b) => tsMs(b.at) - tsMs(a.at));
         const last = vs[0];
         if (last) {
           $('c-note').value = last.text || '';
-          if (last.saved) lastSaved = last.text || ''; else draftId = last.id;
+          $('c-phone').value = last.phone || '';
+          setCall(last.call || '');
+          if (last.saved) lastSaved = noteState(); else draftId = last.id;
         }
       } catch (e) { console.error(e); }
+      refreshSaveBtn();
     }
     async function writeNote(saved) {
-      const text = $('c-note').value;
       if (!noteH || !auth.currentUser) return;
-      if (!draftId && (!text.trim() || text === lastSaved)) { if (saved && text.trim()) cNoteState('Saglabāts'); return; }
+      const st = noteState();
+      if (!draftId && (isEmpty(st) || sameAsSaved(st))) { refreshSaveBtn(); return; }
       const id = draftId || uid();
-      cNoteState('Saglabā…');
       try {
-        await setDoc(doc(db, 'bkNotes', noteH, 'versions', id), { text, uid: auth.currentUser.uid, at: serverTimestamp(), saved });
-        if (saved) { draftId = null; lastSaved = text; } else draftId = id;
-        cNoteState('Saglabāts');
+        await setDoc(doc(db, 'bkNotes', noteH, 'versions', id), { ...st, uid: auth.currentUser.uid, at: serverTimestamp(), saved });
+        if (saved) { draftId = null; lastSaved = st; } else draftId = id;
+        cNoteState('');
       } catch (e) { console.error(e); cNoteState('Neizdevās saglabāt', true); }
+      refreshSaveBtn();
     }
-    $('c-note').addEventListener('input', () => {
+    function noteChanged() {
       cNoteState('');
+      $('c-note-save').disabled = false;
       clearTimeout(cNoteTimer);
       cNoteTimer = setTimeout(() => writeNote(false), 1500);
-    });
-    $('c-note-save').addEventListener('click', () => { clearTimeout(cNoteTimer); writeNote(true); });
+    }
+    $('c-note').addEventListener('input', noteChanged);
+    $('c-phone').addEventListener('input', noteChanged);
+    document.querySelectorAll('.yn [data-call]').forEach(b => b.addEventListener('click', () => {
+      setCall(callAns === b.dataset.call ? '' : b.dataset.call);
+      if (callAns === 'ja') $('c-phone').focus();
+      noteChanged();
+    }));
+    $('c-note-save').addEventListener('click', () => { clearTimeout(cNoteTimer); $('c-note-save').disabled = true; writeNote(true); });
 
     // Admin parole → Admin; profila parole → šī profila kalkulators.
     async function enter(pw) {
@@ -850,7 +888,9 @@
         for (const v of vs) {
           const c = el('div', 'note-v' + (v.saved ? '' : ' draft'));
           const when = v.at && v.at.toDate ? fmtDate(v.at.toDate()) : '';
-          c.append(el('div', 'when', when + (v.saved ? '' : ' · nav nospiests "Saglabāt"')), el('div', 'txt', v.text || ''));
+          c.append(el('div', 'when', when + (v.saved ? '' : ' · nav nospiests "Saglabāt"')));
+          if (v.text) c.append(el('div', 'txt', v.text));
+          if (v.call) c.append(el('div', 'call', 'Vai sazvanāmies? ' + (v.call === 'ja' ? 'Jā' + (v.phone ? ' · ' + v.phone : '') : 'Nē')));
           box.append(c);
         }
       }, e => console.error(e));

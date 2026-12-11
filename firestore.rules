@@ -217,11 +217,13 @@ service cloud.firestore {
         && get(/databases/$(database)/documents/bkMembers/$(request.auth.uid)).data.h == h;
     }
     function bkNoteOk() {
-      return request.resource.data.keys().hasOnly(['text', 'uid', 'at', 'saved'])
+      return request.resource.data.keys().hasOnly(['text', 'call', 'phone', 'uid', 'at', 'saved'])
         && request.resource.data.uid == request.auth.uid
         && request.resource.data.text is string
         && request.resource.data.text.size() <= 5000
-        && request.resource.data.saved is bool;
+        && request.resource.data.saved is bool
+        && (!('call' in request.resource.data) || request.resource.data.call in ['', 'ja', 'ne'])
+        && (!('phone' in request.resource.data) || (request.resource.data.phone is string && request.resource.data.phone.size() <= 40));
     }
     match /bkNotes/{h}/versions/{vid} {
       allow read: if scnAdmin() || bkMemberOf(h);
