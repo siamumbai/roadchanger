@@ -119,6 +119,10 @@
     .go svg { width: 1.05rem; height: 1.05rem; }
     .go-in { display: none; }
     .go-empty { visibility: hidden; }
+    .relogin { position: fixed; inset: 0; z-index: 50; background: rgba(44,36,22,0.45); display: flex; align-items: center; justify-content: center; padding: 1.5rem; }
+    .relogin[hidden] { display: none; }
+    .relogin .card { max-width: 24rem; width: 100%; }
+    .relogin p { font-size: 0.95rem; line-height: 1.5; color: #2C2416; margin-bottom: 1rem; text-align: left; }
 
     .total {
       display: flex; align-items: baseline; justify-content: space-between; gap: 1rem;
@@ -419,13 +423,25 @@
     </div>
   </div>
 
+  <!-- Admin pieeja beigusies (piem. citā cilnē "Iziet") — ieiet vēlreiz, nesaglabātais nepazūd -->
+  <div class="relogin" id="relogin" hidden>
+    <div class="card">
+      <p>Admin pieeja ir beigusies (piem., citā cilnē nospiests "Iziet"). Ievadi admin paroli — nesaglabātās izmaiņas saglabāsies.</p>
+      <form class="login-form" id="relogin-form">
+        <input class="field" id="relogin-pw" type="password" placeholder="Admin parole" autocomplete="current-password" required />
+        <button class="btn btn-dark" type="submit" id="relogin-btn">Ieiet</button>
+      </form>
+      <div class="msg" id="relogin-msg"></div>
+    </div>
+  </div>
+
   <div class="toast" id="toast" hidden></div>
 
   <script type="module">
     import { initializeApp } from 'https://www.gstatic.com/firebasejs/12.19.0/firebase-app.js';
     import { getAuth, onAuthStateChanged, signInAnonymously, signOut } from 'https://www.gstatic.com/firebasejs/12.19.0/firebase-auth.js';
     import {
-      getFirestore, doc, getDoc, setDoc, updateDoc, deleteDoc, collection, query, where, getDocs, onSnapshot, writeBatch, serverTimestamp
+      initializeFirestore, doc, getDoc, setDoc, updateDoc, deleteDoc, collection, query, where, getDocs, onSnapshot, writeBatch, serverTimestamp
     } from 'https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore.js';
 
     // Tas pats Firebase projekts, kas /kalendars/ un /scenarijs/.
@@ -438,7 +454,7 @@
       appId: '1:333346997656:web:c576e5b8bfdd8aa03497ed'
     });
     const auth = getAuth(app);
-    const db = getFirestore(app);
+    const db = initializeFirestore(app, { ignoreUndefinedProperties: true });
 
     // Admin paroles SHA-256 — tas pats, kas firestore.rules → scnAdmins (/scenarijs/ admins).
     // Mainot admin paroli, jāmaina abās vietās.
@@ -729,7 +745,12 @@
 
     let started = false;
     onAuthStateChanged(auth, async user => {
-      if (started) return;
+      if (started) {
+        // Citā cilnē (arī /scenarijs/) nospiests "Iziet" → šai cilnei vairs nav Admin tiesību.
+        const onAdmin = !$('admin').hidden || !$('profile').hidden;
+        if (onAdmin && adminUid && (!user || user.uid !== adminUid)) showRelogin();
+        return;
+      }
       started = true;
       if (hashPw) {
         try { await enter(hashPw); } catch (e) { console.error(e); show('gate'); gateError(); }
@@ -737,7 +758,12 @@
       }
       if (!user) { show('gate'); return; }
       try {
-        if ((await getDoc(doc(db, 'scnAdmins', user.uid))).exists()) { await openAdmin(); return; }
+        if ((await getDoc(doc(db, 'scnAdmins', user.uid))).exists()) {
+          await openAdmin();
+          const o = sessionStorage.getItem('bkOpen');
+          if (o) { sessionStorage.removeItem('bkOpen'); try { await openProfile(o); } catch (e) { console.error(e); } }
+          return;
+        }
       } catch {}
       // Klienta ieeju neatceramies (lietotāja lēmums 2026-12-11): bez #paroles vienmēr paroles logs.
       show('gate');
@@ -764,7 +790,7 @@
 
     document.querySelectorAll('[data-logout]').forEach(b => b.addEventListener('click', async () => {
       unsubs.forEach(u => u()); unsubs = [];
-      cur = null;
+      cur = null; adminUid = null;
       const u = auth.currentUser?.uid;
       if (u) { try { await deleteDoc(doc(db, 'scnAdmins', u)); } catch {} }
       await signOut(auth);
@@ -912,6 +938,7 @@
         }, e => console.error(e))
       ];
       cur = null;
+      adminUid = auth.currentUser?.uid || null;
       show('admin');
     }
 
@@ -1082,9 +1109,40 @@
         if (cur && cur.id === saveTarget.id) { st.textContent = 'Saglabāts'; st.className = 'save-state'; }
       } catch (e) {
         console.error(e);
-        st.textContent = 'Neizdevās saglabāt'; st.className = 'save-state err';
+        pending = true;   // lai pēc atkārtotas ieejas saglabātu
+        st.textContent = 'Neizdevās saglabāt' + (e && e.code ? ' (' + e.code + ')' : ''); st.className = 'save-state err';
+        if (e && e.code === 'permission-denied') showRelogin();
       }
     }
+
+    // ---------- Admin pieeja beigusies ----------
+    let adminUid = null;
+    function showRelogin() {
+      if (!$('relogin').hidden) return;
+      $('relogin-msg').textContent = '';
+      $('relogin-pw').value = '';
+      $('relogin').hidden = false;
+      setTimeout(() => $('relogin-pw').focus(), 0);
+    }
+    $('relogin-form').addEventListener('submit', async e => {
+      e.preventDefault();
+      const pw = norm($('relogin-pw').value);
+      if ((await sha256(pw)) !== ADMIN_HASH) { $('relogin-msg').textContent = 'Nepareiza parole.'; return; }
+      $('relogin-btn').disabled = true;
+      try {
+        const user = auth.currentUser || (await signInAnonymously(auth)).user;
+        await setDoc(doc(db, 'scnAdmins', user.uid), { pw, at: serverTimestamp() });
+        if (saveTarget && pending) await doSave();
+        if (pending) throw new Error('save');
+        // Pārlādē, lai atjaunotu sarakstus; atvērtais profils atveras atkal.
+        if (cur) sessionStorage.setItem('bkOpen', cur.id);
+        location.reload();
+      } catch (err) {
+        console.error(err);
+        $('relogin-msg').textContent = 'Neizdevās. Mēģini vēlreiz.';
+        $('relogin-btn').disabled = false;
+      }
+    });
     function save(now) {
       previewCalc.set(cfg);
       const st = $('save-state');
