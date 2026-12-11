@@ -210,6 +210,7 @@ un pastāvīgs, īsinājums ir redirect. Abi noved uz to pašu profilu.
 - **Paskaidrojums "Kopā ar …" NOŅEMTS pēc lietotāja lūguma (2026-12-10)** — klients redz tikai pārsvītroto veco cenu un jauno cenu. Neatjaunot.
 - **Profila izkārtojums (2026-12-10):** 3 kolonnas visā ekrāna platumā — Profils šaurs kreisajā (16–22rem), Cenas + Karte platas vidū, "Klients redz" pie labās malas (20–26rem, sticky). ≤1250px: Profils + Cenas kreisajā, Klients redz labajā; ≤1000px: viss vienā kolonnā.
 - **Dublēšana:** parolei klāt cipars — `kazas` → `kazas2`; vēlreiz → `kazas3`; ja `kazas2` pārdēvēts, nākamais atkal `kazas2` (pirmais brīvais). Kopē cenas un piezīmi.
+- **Klienta lapa atjaunojas tiešraidē (2026-12-11):** `bkOffers/h` caur `onSnapshot` — mainot cenas/karti Admin logā, atvērtā klienta lapa (arī citā cilnē/ierīcē) mainās uzreiz, atzīmes paliek.
 - **Saite ar paroli:** `roadchanger.com/bookings#parole` atver kalkulatoru uzreiz. Parole pēc ieejas tiek noņemta no adreses joslas. **Klienta ieeja netiek atcerēta (2026-12-11):** `/bookings/` bez `#paroles` vienmēr rāda paroles logu; atcerēts tiek tikai admins. Paroles nav reģistrjutīgas.
 - Dati (h = sha256('bk:'+parole)): `bkKeys/{h}` = { pw, note, at } (tikai admins); `bkOffers/{h}` = { groups: [{ id, title, items: [{ id, name, price, off: { citsId: atlaide }, withOther }] }], updatedAt };
   Vecie dati ar `with: { citsId: gala cena }` tiek pārrēķināti (`offOf`: cena − gala cena) un pie saglabāšanas pārrakstīti kā `off`.

@@ -533,10 +533,18 @@
     try { hashPw = norm(decodeURIComponent(location.hash.slice(1))); } catch {}
     if (location.hash) history.replaceState(null, '', location.pathname + location.search);
 
-    async function openClient(h) {
-      const snap = await getDoc(doc(db, 'bkOffers', h));
-      clientCalc.set(snap.exists() ? snap.data() : { groups: [] }, true);
-      show('client');
+    // Klienta skats klausās izmaiņas: ja Admin logā maina cenas vai karti, klienta lapa
+    // atjaunojas uzreiz (bez pārlādes), atzīmes paliek.
+    let clientUnsub = null;
+    function openClient(h) {
+      if (clientUnsub) clientUnsub();
+      return new Promise((resolve, reject) => {
+        let first = true;
+        clientUnsub = onSnapshot(doc(db, 'bkOffers', h), snap => {
+          clientCalc.set(snap.exists() ? snap.data() : { groups: [] }, first);
+          if (first) { first = false; show('client'); resolve(); }
+        }, err => { if (first) reject(err); else console.error(err); });
+      });
     }
 
     // Admin parole → Admin; profila parole → šī profila kalkulators.
