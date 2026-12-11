@@ -441,10 +441,10 @@
       return o;
     }
 
-    // Cena atkarīga no atķeksēšanas SECĪBAS (lietotāja lēmums 2026-12-10):
-    // pirmā atķeksētā pozīcija maksā pamatcenu; katrai nākamajai piemērojas tās variācija
-    // (off[citsId] — atlaide), ja citsId atķeksēts PIRMS tās. Tā saites abos virzienos ir atļautas
-    // un atlaide nekad netiek piemērota divreiz.
+    // Summa NAV atkarīga no atķeksēšanas secības (lietotāja lēmums 2026-12-11):
+    // katram atķeksētam pārim A+B piemērojas LIELĀKĀ no abām atlaidēm (A.off[B] vai B.off[A]),
+    // un to vienmēr saņem tā pozīcija, kurai šī atlaide pieder (vienādām — zemākā sarakstā).
+    // Ja pozīcijai atlaides no vairākiem pāriem — piemērojas lielākā; atlaide nekad divreiz.
     function makeCalc(root) {
       root.innerHTML = '';
       const card = el('div', 'price-card');
@@ -457,21 +457,23 @@
 
       let items = [];
       const rows = new Map();
-      const order = [];                       // atķeksētie id atķeksēšanas secībā
+      const order = [];                       // atķeksētie id
       const ticked = id => order.includes(id);
       const untick = id => { const i = order.indexOf(id); if (i >= 0) order.splice(i, 1); };
-      // Vai "a" ir atķeksēts pirms "b" (ja b vēl nav atķeksēts — tad b būtu nākamais)?
-      const before = (a, b) => {
-        const ia = order.indexOf(a);
-        if (ia < 0) return false;
-        const ib = order.indexOf(b);
-        return ib < 0 || ia < ib;
-      };
+      const offNum = (it, id) => { const v = offOf(it)[id]; return typeof v === 'number' && v > 0 ? v : 0; };
+      // Pārim (it, o): atlaide, ko saņem "it" (0, ja pārī lielākā atlaide pienākas "o").
+      function pairOff(it, o) {
+        const a = offNum(it, o.id), b = offNum(o, it.id);
+        if (a > b) return a;
+        if (a < b || !a) return 0;
+        return items.indexOf(it) > items.indexOf(o) ? a : 0;   // vienādas — zemākā sarakstā
+      }
       const isAllowed = it => !withOtherOf(it) || items.some(o => o.id !== it.id && !withOtherOf(o) && ticked(o.id));
       function priceOf(it) {
         const base = Number(it.price) || 0;
         let off = 0;
-        for (const [id, v] of Object.entries(offOf(it))) if (typeof v === 'number' && before(id, it.id)) off = Math.max(off, v);
+        // Cena, ja "it" ir (vai tiktu) atķeksēts kopā ar jau atķeksētajām pozīcijām.
+        for (const o of items) if (o.id !== it.id && ticked(o.id)) off = Math.max(off, pairOff(it, o));
         return Math.max(0, base - off);
       }
 
