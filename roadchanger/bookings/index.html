@@ -491,7 +491,15 @@
 
     const $ = id => document.getElementById(id);
     const screens = ['loading', 'gate', 'client', 'admin', 'profile'];
-    const show = name => { screens.forEach(s => { $(s).hidden = s !== name; }); window.scrollTo(0, 0); };
+    // iPhone: pēc paroles ievades tastatūra aizveras, bet lapa paliek nobīdīta uz leju (virsraksts zem headera).
+    // Tāpēc noņem fokusu un uz augšu ritina vēlreiz, kad tastatūra aizvērusies. Pārlādējot vecā pozīcija neatjaunojas.
+    if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+    const toTop = () => window.scrollTo(0, 0);
+    const show = name => {
+      if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur();
+      screens.forEach(s => { $(s).hidden = s !== name; });
+      toTop(); requestAnimationFrame(toTop); setTimeout(toTop, 350);
+    };
     const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
     const uid = () => 'i' + Math.random().toString(36).slice(2, 9);
     const fmt = n => new Intl.NumberFormat('lv-LV').format(n) + ' €';
