@@ -209,6 +209,28 @@ service cloud.firestore {
       allow write: if scnAdmin();
     }
 
+    // Klienta komentārs / jautājums — versijas. Klients (šī profila dalībnieks) lasa un raksta;
+    // labot drīkst tikai savu melnrakstu (saved == false). Admins — viss.
+    function bkMemberOf(h) {
+      return anyUser()
+        && exists(/databases/$(database)/documents/bkKeys/$(h))
+        && get(/databases/$(database)/documents/bkMembers/$(request.auth.uid)).data.h == h;
+    }
+    function bkNoteOk() {
+      return request.resource.data.keys().hasOnly(['text', 'uid', 'at', 'saved'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.text is string
+        && request.resource.data.text.size() <= 5000
+        && request.resource.data.saved is bool;
+    }
+    match /bkNotes/{h}/versions/{vid} {
+      allow read: if scnAdmin() || bkMemberOf(h);
+      allow create: if scnAdmin() || (bkMemberOf(h) && bkNoteOk());
+      allow update: if scnAdmin() || (bkMemberOf(h) && bkNoteOk()
+        && resource.data.uid == request.auth.uid && resource.data.saved == false);
+      allow delete: if scnAdmin();
+    }
+
     match /bkMembers/{uid} {
       allow read: if scnAdmin() || (anyUser() && request.auth.uid == uid);
       allow create, update: if anyUser() && request.auth.uid == uid

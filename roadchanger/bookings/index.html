@@ -115,9 +115,19 @@
     .total-label { font-size: 0.82rem; letter-spacing: 0.12em; text-transform: uppercase; }
     .total-sum { font-family: 'Libre Baskerville', Georgia, serif; font-size: clamp(1.4rem, 3vw, 1.75rem); font-weight: 700; font-variant-numeric: tabular-nums; }
 
-    .contact { margin-top: 1.5rem; text-align: center; font-size: 15px; color: #7A5C38; font-weight: 300; line-height: 1.7; }
-    .contact a { color: #B07320; text-decoration: none; font-weight: 400; }
-    .contact a:hover { text-decoration: underline; }
+    /* Klienta komentārs / jautājums */
+    .c-note { margin-top: 2rem; }
+    .c-note-label { display: block; font-family: 'Libre Baskerville', Georgia, serif; font-size: 1.15rem; margin-bottom: 0.75rem; color: #2C2416; }
+    .c-note textarea.field { min-height: 8rem; resize: vertical; font-family: inherit; line-height: 1.5; }
+    .c-note-foot { display: flex; justify-content: flex-end; align-items: center; gap: 1rem; margin-top: 0.75rem; }
+    /* Admin: komentāru versijas zem "Klients redz" */
+    .a-notes { margin-top: 2rem; }
+    .a-sub { font-family: 'Libre Baskerville', Georgia, serif; font-size: 1.1rem; font-weight: 700; margin-bottom: 0.75rem; }
+    .note-v { background: #fff; border: 0.5px solid #E0CCA4; border-radius: 8px; padding: 0.75rem 0.9rem; margin-bottom: 0.6rem; box-shadow: 0 1px 4px rgba(44,36,22,0.05); }
+    .note-v .when { font-size: 0.78rem; color: #A8916E; margin-bottom: 0.35rem; }
+    .note-v .txt { white-space: pre-wrap; word-break: break-word; font-size: 0.92rem; line-height: 1.5; color: #2C2416; }
+    .note-v.draft { opacity: 0.6; }
+    .notes-empty { font-size: 0.88rem; color: #A8916E; }
 
     /* ---------- Admin: profilu saraksts (kā /scenarijs/ projekti) ---------- */
     .wrap { padding: 2.5rem 3rem 4rem; max-width: 72rem; margin: 0 auto; }
@@ -282,7 +292,14 @@
     <div class="prices-section">
       <h1 class="prices-title">Cenas</h1>
       <div id="client-calc"></div>
-      <p class="contact"><a href="tel:+37120031578">+371 20031578</a> · <a href="mailto:bookings@roadchanger.com">bookings@roadchanger.com</a></p>
+      <div class="c-note">
+        <label class="c-note-label" for="c-note">Komentārs / jautājums</label>
+        <textarea class="field" id="c-note" rows="5"></textarea>
+        <div class="c-note-foot">
+          <span class="save-state" id="c-note-state"></span>
+          <button class="btn btn-dark" type="button" id="c-note-save">Saglabāt</button>
+        </div>
+      </div>
     </div>
   </div>
 
@@ -361,6 +378,10 @@
       <div class="a-preview">
         <div class="a-head"><h2 class="a-title">Klients redz</h2></div>
         <div id="preview-calc"></div>
+        <div class="a-notes">
+          <h3 class="a-sub">Komentārs / jautājums</h3>
+          <div id="p-notes"></div>
+        </div>
       </div>
     </div>
   </div>
@@ -542,10 +563,50 @@
         let first = true;
         clientUnsub = onSnapshot(doc(db, 'bkOffers', h), snap => {
           clientCalc.set(snap.exists() ? snap.data() : { groups: [] }, first);
-          if (first) { first = false; show('client'); resolve(); }
+          if (first) { first = false; loadClientNote(h).finally(() => { show('client'); resolve(); }); }
         }, err => { if (first) reject(err); else console.error(err); });
       });
     }
+
+    // ---------- Klienta komentārs / jautājums ----------
+    // bkNotes/{h}/versions/{vid} = { text, uid, at, saved }. Rakstot saglabājas automātiski (melnraksts,
+    // saved:false); "Saglabāt" to nofiksē (saved:true) un nākamā izmaiņa jau ir jauna versija.
+    // Admins redz visas versijas zem "Klients redz".
+    const notesCol = h => collection(db, 'bkNotes', h, 'versions');
+    const tsMs = v => (v && v.toMillis ? v.toMillis() : 0);
+    let noteH = null, draftId = null, lastSaved = null, cNoteTimer = null;
+    function cNoteState(t, err) { const st = $('c-note-state'); st.textContent = t; st.className = 'save-state' + (err ? ' err' : ''); }
+    async function loadClientNote(h) {
+      noteH = h; draftId = null; lastSaved = null;
+      $('c-note').value = ''; cNoteState('');
+      try {
+        const vs = (await getDocs(notesCol(h))).docs.map(d => ({ id: d.id, ...d.data() }))
+          .sort((a, b) => tsMs(b.at) - tsMs(a.at));
+        const last = vs[0];
+        if (last) {
+          $('c-note').value = last.text || '';
+          if (last.saved) lastSaved = last.text || ''; else draftId = last.id;
+        }
+      } catch (e) { console.error(e); }
+    }
+    async function writeNote(saved) {
+      const text = $('c-note').value;
+      if (!noteH || !auth.currentUser) return;
+      if (!draftId && (!text.trim() || text === lastSaved)) { if (saved && text.trim()) cNoteState('Saglabāts'); return; }
+      const id = draftId || uid();
+      cNoteState('Saglabā…');
+      try {
+        await setDoc(doc(db, 'bkNotes', noteH, 'versions', id), { text, uid: auth.currentUser.uid, at: serverTimestamp(), saved });
+        if (saved) { draftId = null; lastSaved = text; } else draftId = id;
+        cNoteState('Saglabāts');
+      } catch (e) { console.error(e); cNoteState('Neizdevās saglabāt', true); }
+    }
+    $('c-note').addEventListener('input', () => {
+      cNoteState('');
+      clearTimeout(cNoteTimer);
+      cNoteTimer = setTimeout(() => writeNote(false), 1500);
+    });
+    $('c-note-save').addEventListener('click', () => { clearTimeout(cNoteTimer); writeNote(true); });
 
     // Admin parole → Admin; profila parole → šī profila kalkulators.
     async function enter(pw) {
@@ -755,7 +816,7 @@
       show('admin');
     }
 
-    $('back-btn').addEventListener('click', async () => { await flushSave(); cur = null; renderProfiles(); show('admin'); });
+    $('back-btn').addEventListener('click', async () => { await flushSave(); stopNotes(); cur = null; renderProfiles(); show('admin'); });
 
     // ---------- Admin: viens profils ----------
     async function openProfile(h) {
@@ -773,7 +834,33 @@
       renderEditor();
       previewCalc.set(cfg, true);
       $('p-del-zone').replaceChildren(delProfileButton());
+      watchNotes(h);
       show('profile');
+    }
+
+    let notesUnsub = null;
+    function watchNotes(h) {
+      if (notesUnsub) notesUnsub();
+      const box = $('p-notes');
+      box.replaceChildren();
+      notesUnsub = onSnapshot(notesCol(h), s => {
+        const vs = s.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => tsMs(b.at) - tsMs(a.at));
+        box.replaceChildren();
+        if (!vs.length) { box.append(el('p', 'notes-empty', 'Vēl nav.')); return; }
+        for (const v of vs) {
+          const c = el('div', 'note-v' + (v.saved ? '' : ' draft'));
+          const when = v.at && v.at.toDate ? fmtDate(v.at.toDate()) : '';
+          c.append(el('div', 'when', when + (v.saved ? '' : ' · nav nospiests "Saglabāt"')), el('div', 'txt', v.text || ''));
+          box.append(c);
+        }
+      }, e => console.error(e));
+    }
+    function stopNotes() { if (notesUnsub) { notesUnsub(); notesUnsub = null; } }
+    async function moveNotes(b, from, to) {
+      (await getDocs(notesCol(from))).forEach(d => {
+        if (to) b.set(doc(db, 'bkNotes', to, 'versions', d.id), d.data());
+        b.delete(d.ref);
+      });
     }
 
     function renderProfileMeta() {
@@ -803,8 +890,10 @@
         b.delete(doc(db, 'bkKeys', oldId));
         b.delete(doc(db, 'bkOffers', oldId));
         await removeMembers(b, oldId);
+        await moveNotes(b, oldId, h);
         await b.commit();
         cur = { ...cur, id: h, pw };
+        watchNotes(h);
         $('p-pw').value = pw;
         $('p-pw-save').hidden = true;
         renderProfileMeta();
@@ -851,7 +940,9 @@
             bt.delete(doc(db, 'bkKeys', id));
             bt.delete(doc(db, 'bkOffers', id));
             await removeMembers(bt, id);
+            await moveNotes(bt, id, null);
             await bt.commit();
+            stopNotes();
             cur = null;
             show('admin');
             toast('Profils izdzēsts');
