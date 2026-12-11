@@ -865,7 +865,7 @@
           id: g.id || uid(), title: g.title || '',
           items: (g.items || []).map(it => ({
             id: it.id, name: it.name || '', price: Number(it.price) || 0,
-            off: Object.fromEntries(Object.entries(offOf(it)).filter(([k, v]) => k !== it.id && typeof v === 'number' && v > 0)),
+            off: Object.fromEntries(Object.entries(offOf(it)).filter(([k, v]) => k !== it.id && typeof v === 'number' && v >= 0)),
             withOther: withOtherOf(it)
           }))
         }))
@@ -1042,7 +1042,7 @@
             r.off = { ...offOf(r) };
             delete r.with;
             const n = Number(inp.value);
-            if (inp.value === '' || !(n > 0)) delete r.off[c.id]; else r.off[c.id] = n;
+            if (inp.value === '' || !(n >= 0)) delete r.off[c.id]; else r.off[c.id] = n;
             td.classList.toggle('set', inp.value !== '');
             save();
           });
