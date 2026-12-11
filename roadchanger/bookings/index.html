@@ -716,7 +716,8 @@
           else if (last.uid === auth.currentUser?.uid) draftId = last.id;   // cita ierīces melnraksts → saglabājot jauna versija
         }
       } catch (e) { console.error(e); }
-      refreshSaveBtn();
+      // Atverot poga vienmēr bāla — kļūst brūna tikai pēc klienta darbības (ķeksis, teksts, numurs).
+      $('c-note-save').disabled = true;
     }
     async function writeNote(saved) {
       if (!noteH || !auth.currentUser) return;
