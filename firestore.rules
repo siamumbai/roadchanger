@@ -201,21 +201,22 @@ service cloud.firestore {
       allow read, write: if scnAdmin();
     }
 
+    // Profila dalībnieks: bkMembers/{uid}_{h} (jaunais — vairāki profili vienā pārlūkā)
+    // vai vecais bkMembers/{uid} ar h.
+    function bkMemberOf(h) {
+      return anyUser()
+        && exists(/databases/$(database)/documents/bkKeys/$(h))
+        && (exists(/databases/$(database)/documents/bkMembers/$(request.auth.uid + '_' + h))
+            || get(/databases/$(database)/documents/bkMembers/$(request.auth.uid)).data.h == h);
+    }
+
     match /bkOffers/{h} {
-      allow read: if scnAdmin()
-        || (anyUser()
-            && exists(/databases/$(database)/documents/bkKeys/$(h))
-            && get(/databases/$(database)/documents/bkMembers/$(request.auth.uid)).data.h == h);
+      allow read: if scnAdmin() || bkMemberOf(h);
       allow write: if scnAdmin();
     }
 
     // Klienta komentārs / jautājums — versijas. Klients (šī profila dalībnieks) lasa un raksta;
     // labot drīkst tikai savu melnrakstu (saved == false). Admins — viss.
-    function bkMemberOf(h) {
-      return anyUser()
-        && exists(/databases/$(database)/documents/bkKeys/$(h))
-        && get(/databases/$(database)/documents/bkMembers/$(request.auth.uid)).data.h == h;
-    }
     function bkNoteOk() {
       return request.resource.data.keys().hasOnly(['text', 'call', 'phone', 'uid', 'at', 'saved'])
         && request.resource.data.uid == request.auth.uid
@@ -233,13 +234,17 @@ service cloud.firestore {
       allow delete: if scnAdmin();
     }
 
-    match /bkMembers/{uid} {
-      allow read: if scnAdmin() || (anyUser() && request.auth.uid == uid);
-      allow create, update: if anyUser() && request.auth.uid == uid
-        && request.resource.data.keys().hasOnly(['h', 'at'])
+    // bkMembers/{mid}: jaunais mid = {uid}_{h} ({h, uid, at}); vecais mid = {uid} ({h, at}).
+    match /bkMembers/{mid} {
+      allow read: if scnAdmin() || (anyUser() && (request.auth.uid == mid || resource.data.get('uid', '') == request.auth.uid));
+      allow create, update: if anyUser()
         && request.resource.data.h is string
-        && exists(/databases/$(database)/documents/bkKeys/$(request.resource.data.h));
-      allow delete: if scnAdmin() || (anyUser() && request.auth.uid == uid);
+        && exists(/databases/$(database)/documents/bkKeys/$(request.resource.data.h))
+        && ((mid == request.auth.uid && request.resource.data.keys().hasOnly(['h', 'at']))
+            || (mid == request.auth.uid + '_' + request.resource.data.h
+                && request.resource.data.keys().hasOnly(['h', 'uid', 'at'])
+                && request.resource.data.uid == request.auth.uid));
+      allow delete: if scnAdmin() || (anyUser() && (request.auth.uid == mid || resource.data.get('uid', '') == request.auth.uid));
     }
   }
 }

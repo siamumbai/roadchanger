@@ -215,7 +215,7 @@ un pastāvīgs, īsinājums ir redirect. Abi noved uz to pašu profilu.
 - **Saite ar paroli:** `roadchanger.com/bookings#parole` atver kalkulatoru uzreiz. Parole pēc ieejas tiek noņemta no adreses joslas. **Klienta ieeja netiek atcerēta (2026-12-11):** `/bookings/` bez `#paroles` vienmēr rāda paroles logu; atcerēts tiek tikai admins. Paroles nav reģistrjutīgas.
 - Dati (h = sha256('bk:'+parole)): `bkKeys/{h}` = { pw, note, at } (tikai admins); `bkOffers/{h}` = { groups: [{ id, title, items: [{ id, name, price, off: { citsId: atlaide }, withOther }] }], updatedAt };
   Vecie dati ar `with: { citsId: gala cena }` tiek pārrēķināti (`offOf`: cena − gala cena) un pie saglabāšanas pārrakstīti kā `off`.
-  `bkMembers/{uid}` = { h, at }. Noteikumi: `bkOffers/h` lasa tikai tas, kura `bkMembers.h == h`, un kamēr `bkKeys/h` eksistē.
+  `bkMembers/{uid}_{h}` = { h, uid, at } (no 2026-12-11 — viens pārlūks var būt vairāku profilu dalībnieks; vecie `bkMembers/{uid}` = { h, at } joprojām derīgi). Noteikumi (`bkMemberOf(h)`): `bkOffers/h` un `bkNotes/h` lasa/raksta tikai profila dalībnieks, kamēr `bkKeys/h` eksistē. Iepriekš viena pārlūka otrā klienta saite "atņēma" pirmajai tiesības → "Neizdevās saglabāt". Mainot adreses joslā tikai #paroli, lapa pārlādējas (`hashchange`).
   `bkConfig/main` — pirmās versijas kopīgās cenas, tagad tikai paraugs jauniem profiliem (tikai admins).
 - Sākuma cenas jaunam profilam (no lietotāja 2026-12-10, ja nav `bkConfig/main`): DJ vakaram (līdz 1.00) 600; Ceremonijā Sax 500, ar DJ vakaru 200; Skaņa un gaismas 500; grupa "Papildus (ņemot vērā pieejamību)": Uguns šovs 700, Arfa 600. Tālāk tās maina lietotājs pats Admin logā.
 - Pagaidām tikai latviski. Teksti "Cenas" un "Kopā" — no Claude chat melnraksta, lietotājs var lūgt mainīt.

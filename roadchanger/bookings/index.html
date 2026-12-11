@@ -570,6 +570,8 @@
     let hashPw = '';
     try { hashPw = norm(decodeURIComponent(location.hash.slice(1))); } catch {}
     if (location.hash) history.replaceState(null, '', location.pathname + location.search);
+    // Ja adreses joslā nomaina tikai #paroli, pārlūks lapu nepārlādē — pārlādējam paši.
+    addEventListener('hashchange', () => { if (location.hash.length > 1) location.reload(); });
 
     // Klienta skats klausās izmaiņas: ja Admin logā maina cenas vai karti, klienta lapa
     // atjaunojas uzreiz (bez pārlādes), atzīmes paliek.
@@ -614,7 +616,8 @@
           $('c-note').value = last.text || '';
           $('c-phone').value = last.phone || '';
           setCall(last.call || '');
-          if (last.saved) lastSaved = noteState(); else draftId = last.id;
+          if (last.saved) lastSaved = noteState();
+          else if (last.uid === auth.currentUser?.uid) draftId = last.id;   // cita ierīces melnraksts → saglabājot jauna versija
         }
       } catch (e) { console.error(e); }
       refreshSaveBtn();
@@ -656,7 +659,8 @@
         return;
       }
       const h = await keyId(pw);
-      await setDoc(doc(db, 'bkMembers', user.uid), { h, at: serverTimestamp() });
+      // Viens pārlūks var būt atvērts vairākiem profiliem: dalība = bkMembers/{uid}_{h}.
+      await setDoc(doc(db, 'bkMembers', user.uid + '_' + h), { h, uid: user.uid, at: serverTimestamp() });
       await openClient(h);
     }
 
