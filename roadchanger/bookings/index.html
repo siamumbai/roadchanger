@@ -138,7 +138,11 @@
     .c-note-label { display: block; font-family: 'Libre Baskerville', Georgia, serif; font-size: 1.15rem; margin-bottom: 0.75rem; color: #2C2416; }
     .c-note textarea.field { min-height: 8rem; resize: vertical; font-family: inherit; line-height: 1.5; }
     .c-note-foot { display: flex; justify-content: flex-end; align-items: center; gap: 1rem; margin-top: 1.25rem; }
-    .c-note-foot .btn:disabled { opacity: 0.4; cursor: default; }
+    .c-note-foot .btn:disabled { opacity: 0.55; cursor: default; }
+    .c-note-done { font-size: 0.95rem; color: #6B5035; white-space: nowrap; }
+    .note-v .sel { margin-top: 0.4rem; font-size: 0.85rem; color: #2C2416; }
+    .note-v .sel div { display: flex; justify-content: space-between; gap: 1rem; }
+    .note-v .sel .tot { border-top: 0.5px solid #EAD9B8; margin-top: 0.25rem; padding-top: 0.25rem; font-weight: 700; }
     .c-call { margin-top: 1.5rem; }
     .c-call-q { display: flex; align-items: center; gap: 1rem; flex-wrap: wrap; }
     .c-call-q .c-note-label { margin: 0; }
@@ -339,6 +343,7 @@
         <div class="c-note-foot">
           <span class="save-state" id="c-note-state"></span>
           <button class="btn btn-brown" type="button" id="c-note-save" disabled>Saglabāt</button>
+          <span class="c-note-done" id="c-note-done" hidden>Došu ziņu 😉</span>
         </div>
       </div>
     </div>
@@ -625,7 +630,7 @@
               layer.appendChild(a); goList.push([row, a]);
             }
             const cb = row.querySelector('input');
-            cb.addEventListener('change', () => { cb.checked ? order.push(it.id) : untick(it.id); update(); });
+            cb.addEventListener('change', () => { cb.checked ? order.push(it.id) : untick(it.id); update(); if (opts.onChange) opts.onChange(); });
             rows.set(it.id, row);
             box.appendChild(row);
           }
@@ -636,10 +641,21 @@
         update();
         placeLinks();
       }
-      return { set };
+      // Atķeksētās pozīcijas (secībā) ar to cenu un kopsummu — saglabāšanai klienta versijā.
+      function getSel() {
+        const sel = order.map(id => items.find(i => i.id === id)).filter(Boolean)
+          .map(it => ({ id: it.id, name: it.name || '', price: priceOf(it) }));
+        return { sel, total: sel.reduce((a, x) => a + x.price, 0) };
+      }
+      function setOrder(ids) {
+        order.length = 0;
+        for (const id of ids || []) if (rows.has(id) && !order.includes(id)) order.push(id);
+        update();
+      }
+      return { set, getSel, setOrder };
     }
 
-    const clientCalc = makeCalc($('client-calc'), { links: true });
+    const clientCalc = makeCalc($('client-calc'), { links: true, onChange: () => noteChanged() });
     const previewCalc = makeCalc($('preview-calc'));
 
     // ---------- Ieeja ----------
@@ -672,9 +688,11 @@
     const tsMs = v => (v && v.toMillis ? v.toMillis() : 0);
     // Versijā: text, call ('ja' | 'ne' | ''), phone. Poga "Saglabāt" bāla, kamēr nav nekā jauna.
     let noteH = null, draftId = null, lastSaved = null, cNoteTimer = null, callAns = '';
-    const noteState = () => ({ text: $('c-note').value, call: callAns, phone: callAns === 'ja' ? $('c-phone').value.trim() : '' });
-    const sameAsSaved = st => lastSaved && st.text === lastSaved.text && st.call === lastSaved.call && st.phone === lastSaved.phone;
-    const isEmpty = st => !st.text.trim() && !st.call && !st.phone;
+    // + sel (atķeksētās pozīcijas ar cenu) un total — saglabāt var arī tikai ar ķeksi.
+    const noteState = () => ({ text: $('c-note').value, call: callAns, phone: callAns === 'ja' ? $('c-phone').value.trim() : '', ...clientCalc.getSel() });
+    const selKey = st => (st.sel || []).map(x => x.id + ':' + x.price).join(',');
+    const sameAsSaved = st => lastSaved && st.text === lastSaved.text && st.call === lastSaved.call && st.phone === lastSaved.phone && selKey(st) === selKey(lastSaved);
+    const isEmpty = st => !st.text.trim() && !st.call && !st.phone && !st.sel.length;
     function cNoteState(t, err) { const e = $('c-note-state'); e.textContent = t; e.className = 'save-state' + (err ? ' err' : ''); }
     function refreshSaveBtn() { const st = noteState(); $('c-note-save').disabled = !draftId && (isEmpty(st) || sameAsSaved(st)); }
     function setCall(v) {
@@ -693,6 +711,7 @@
           $('c-note').value = last.text || '';
           $('c-phone').value = last.phone || '';
           setCall(last.call || '');
+          if (Array.isArray(last.sel)) clientCalc.setOrder(last.sel.map(x => x.id));
           if (last.saved) lastSaved = noteState();
           else if (last.uid === auth.currentUser?.uid) draftId = last.id;   // cita ierīces melnraksts → saglabājot jauna versija
         }
@@ -706,13 +725,15 @@
       const id = draftId || uid();
       try {
         await setDoc(doc(db, 'bkNotes', noteH, 'versions', id), { ...st, uid: auth.currentUser.uid, at: serverTimestamp(), saved });
-        if (saved) { draftId = null; lastSaved = st; } else draftId = id;
+        if (saved) { draftId = null; lastSaved = st; $('c-note-done').hidden = false; } else draftId = id;
         cNoteState('');
       } catch (e) { console.error(e); cNoteState('Neizdevās saglabāt', true); }
       refreshSaveBtn();
     }
     function noteChanged() {
+      if (!noteH) return;
       cNoteState('');
+      $('c-note-done').hidden = true;
       $('c-note-save').disabled = false;
       clearTimeout(cNoteTimer);
       cNoteTimer = setTimeout(() => writeNote(false), 1500);
@@ -983,6 +1004,12 @@
           c.append(el('div', 'when', when + (v.saved ? '' : ' · nav nospiests "Saglabāt"')));
           if (v.text) c.append(el('div', 'txt', v.text));
           if (v.call) c.append(el('div', 'call', 'Vai sazvanāmies? ' + (v.call === 'ja' ? 'Jā' + (v.phone ? ' · ' + v.phone : '') : 'Nē')));
+          if (Array.isArray(v.sel) && v.sel.length) {
+            const box = el('div', 'sel');
+            for (const x of v.sel) { const r = el('div'); r.append(el('span', '', x.name), el('span', '', fmt(x.price))); box.append(r); }
+            const t = el('div', 'tot'); t.append(el('span', '', 'Kopā'), el('span', '', fmt(v.total || 0))); box.append(t);
+            c.append(box);
+          }
           box.append(c);
         }
       }, e => console.error(e));
