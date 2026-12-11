@@ -490,9 +490,7 @@
           cb.checked = on; cb.disabled = !allowed;
           row.classList.toggle('on', on);
           row.classList.toggle('off', !allowed);
-          // Pārsvītrotā vietā — atlaide (lietotāja lēmums 2026-12-11), piem. ~~300 €~~ 400 €.
-          const disc = (Number(it.price) || 0) - p;
-          row.querySelector('.old').textContent = disc > 0 ? fmt(disc) : '';
+          row.querySelector('.old').textContent = p !== (Number(it.price) || 0) ? fmt(Number(it.price) || 0) : '';
           row.querySelector('.now').textContent = fmt(p);
           if (on) t += p;
         }
