@@ -335,7 +335,7 @@
         <textarea class="field" id="c-note" rows="5"></textarea>
         <div class="c-call">
           <div class="c-call-q">
-            <span class="c-note-label">Vai sazvanāmies?</span>
+            <span class="c-note-label">Vai vēlaties sazvanīties?</span>
             <span class="yn"><button type="button" data-call="ja">Jā</button></span>
           </div>
           <input class="field c-phone" id="c-phone" type="tel" placeholder="Tālruņa numurs" autocomplete="tel" hidden />
@@ -1004,7 +1004,7 @@
           const when = v.at && v.at.toDate ? fmtDate(v.at.toDate()) : '';
           c.append(el('div', 'when', when + (v.saved ? '' : ' · nav nospiests "Saglabāt"')));
           if (v.text) c.append(el('div', 'txt', v.text));
-          if (v.call) c.append(el('div', 'call', 'Vai sazvanāmies? ' + (v.call === 'ja' ? 'Jā' + (v.phone ? ' · ' + v.phone : '') : 'Nē')));
+          if (v.call) c.append(el('div', 'call', 'Vai vēlaties sazvanīties? ' + (v.call === 'ja' ? 'Jā' + (v.phone ? ' · ' + v.phone : '') : 'Nē')));
           if (Array.isArray(v.sel) && v.sel.length) {
             const box = el('div', 'sel');
             for (const x of v.sel) { const r = el('div'); r.append(el('span', '', x.name), el('span', '', fmt(x.price))); box.append(r); }
