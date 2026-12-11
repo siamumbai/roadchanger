@@ -210,7 +210,7 @@ un pastāvīgs, īsinājums ir redirect. Abi noved uz to pašu profilu.
 - **Paskaidrojums "Kopā ar …" NOŅEMTS pēc lietotāja lūguma (2026-12-10)** — klients redz tikai pārsvītroto veco cenu un jauno cenu. Neatjaunot.
 - **Profila izkārtojums (2026-12-10):** 3 kolonnas visā ekrāna platumā — Profils šaurs kreisajā (16–22rem), Cenas + Karte platas vidū, "Klients redz" pie labās malas (20–26rem, sticky). ≤1250px: Profils + Cenas kreisajā, Klients redz labajā; ≤1000px: viss vienā kolonnā.
 - **Dublēšana:** parolei klāt cipars — `kazas` → `kazas2`; vēlreiz → `kazas3`; ja `kazas2` pārdēvēts, nākamais atkal `kazas2` (pirmais brīvais). Kopē cenas un piezīmi.
-- **Saite ar paroli:** `roadchanger.com/bookings#parole` atver kalkulatoru uzreiz. Parole pēc ieejas tiek noņemta no adreses joslas. Paroles nav reģistrjutīgas.
+- **Saite ar paroli:** `roadchanger.com/bookings#parole` atver kalkulatoru uzreiz. Parole pēc ieejas tiek noņemta no adreses joslas. **Klienta ieeja netiek atcerēta (2026-12-11):** `/bookings/` bez `#paroles` vienmēr rāda paroles logu; atcerēts tiek tikai admins. Paroles nav reģistrjutīgas.
 - Dati (h = sha256('bk:'+parole)): `bkKeys/{h}` = { pw, note, at } (tikai admins); `bkOffers/{h}` = { groups: [{ id, title, items: [{ id, name, price, with: { citsId: cena }, withOther }] }], updatedAt };
   `bkMembers/{uid}` = { h, at }. Noteikumi: `bkOffers/h` lasa tikai tas, kura `bkMembers.h == h`, un kamēr `bkKeys/h` eksistē.
   `bkConfig/main` — pirmās versijas kopīgās cenas, tagad tikai paraugs jauniem profiliem (tikai admins).

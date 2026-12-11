@@ -564,10 +564,7 @@
       try {
         if ((await getDoc(doc(db, 'scnAdmins', user.uid))).exists()) { await openAdmin(); return; }
       } catch {}
-      try {
-        const m = await getDoc(doc(db, 'bkMembers', user.uid));
-        if (m.exists()) { await openClient(m.data().h); return; }
-      } catch {}
+      // Klienta ieeju neatceramies (lietotāja lēmums 2026-12-11): bez #paroles vienmēr paroles logs.
       show('gate');
     });
 
