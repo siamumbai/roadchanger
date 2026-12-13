@@ -84,8 +84,12 @@
       opacity: 1; visibility: visible; transform: none;
       transition: opacity 2s ease, transform 2s cubic-bezier(0.2, 0.7, 0.2, 1);
     }
-    .info-media { aspect-ratio: 16 / 10; background: #FDF5E6; overflow: hidden; flex: 0 0 auto; }
-    .info-media img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .info-media { flex: 0 0 auto; background: #FDF5E6; }
+    .info-pic { aspect-ratio: 16 / 10; overflow: hidden; }
+    .info-pic img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    /* Divas bildes blakus kā pirmās lapas kartītē: katra 374 : 300, starp tām 4px */
+    .info-media.two { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; background: #FFFBF5; }
+    .info-media.two .info-pic { aspect-ratio: 374 / 300; }
     .info-body { flex: 1 1 auto; display: flex; flex-direction: column; padding: 1.5rem 1.6rem 1.6rem; }
     .info-title { font-family: 'Libre Baskerville', Georgia, serif; font-size: clamp(1.15rem, 1.8vw, 1.35rem); font-weight: 700; line-height: 1.3; color: #2C2416; }
     .info-text { margin-top: 0.75rem; font-size: 1rem; line-height: 1.65; color: #6B5035; white-space: pre-line; }
@@ -121,8 +125,9 @@
     .row + .row { border-top: 0.5px solid #F1E6D0; }
     .row:hover { background: #FEF9F2; }
     .row.on { background: #FDF5E6; }
-    .row.off { cursor: default; opacity: 0.45; }
-    .row.off:hover { background: none; }
+    /* Ko nevar atķeksēt: bāls saturs, bet hover iezīmējas kā citas rindas (fons nav bāls) */
+    .row.off { cursor: default; }
+    .row.off .box, .row.off .name, .row.off .price { opacity: 0.45; }
     .row input { position: absolute; opacity: 0; pointer-events: none; }
     .box {
       width: 1.4rem; height: 1.4rem; border-radius: 5px;
@@ -362,7 +367,7 @@
       <div id="client-calc"></div>
       <div class="info-slot">
         <aside class="info" id="info" hidden>
-          <div class="info-media" id="info-media"><img id="info-img" alt="" /></div>
+          <div class="info-media" id="info-media"></div>
           <div class="info-body">
             <h2 class="info-title" id="info-title"></h2>
             <p class="info-text" id="info-text"></p>
@@ -383,7 +388,7 @@
         <div class="c-note-foot">
           <span class="save-state" id="c-note-state"></span>
           <span class="save-wrap">
-            <button class="btn btn-brown" type="button" id="c-note-save" disabled>Saglabāt</button>
+            <button class="btn btn-brown" type="button" id="c-note-save" disabled>Rezervēt</button>
             <span class="c-note-done" id="c-note-done" hidden>Došu ziņu 😉</span>
           </span>
         </div>
@@ -591,8 +596,9 @@
     // Saitei tikai ceļš lapā (/dj/) vai http(s) adrese.
     const safeHref = s => { s = (s || '').trim(); return /^(\/|https?:\/\/)/i.test(s) ? s : (/^[\w-]+(\.[\w-]+)+(\/|$)/.test(s) ? 'https://' + s : ''); };
     // Bildes no /images/ (Admin izvēlas sarakstā).
-    // it.img: '' = kā roadchanger.com pirmās lapas kartītē (pēc nosaukuma, cardImg), 'none' = bez bildes, citādi faila nosaukums.
-    const IMAGES = ['hero', 'about', 'ddj1', 'ddj2', 'm-ddj1.1', 'm-ddj1.2',
+    // it.img: '' = kā roadchanger.com pirmās lapas kartītē (pēc nosaukuma, cardImg), 'none' = bez bildes,
+    // 'card-…' / 'sl-video' = gatavs izkārtojums (PRESETS), citādi faila nosaukums.
+    const IMAGES = ['hero', 'about', 'ddj1', 'ddj2', 'm-ddj1.1', 'm-ddj1.2', 'sax.ceremonija',
       ...Array.from({ length: 15 }, (_, i) => 'dj' + (i + 1)),
       'fire1', 'fire2', 'fire3', 'bigfire1', ...Array.from({ length: 6 }, (_, i) => 'fs' + (i + 1)),
       'harp1', 'harp2', ...Array.from({ length: 8 }, (_, i) => 'arfa' + (i + 1)),
@@ -601,23 +607,36 @@
     ].map(n => n + '.jpg');
     // "Need Sound and Lights?" pirmajā lapā ir video — tā kadrs no bunny.net (thumbnail.jpg tur ir 404, thumbnail_1.jpg strādā).
     const SL_POSTER = 'https://vz-7bf5e195-7d3.b-cdn.net/6dbc668d-3945-4cb1-b3d3-299a46fc062c/thumbnail_1.jpg';
-    const validImg = k => k === 'sl-video' || IMAGES.includes(k);
-    const imgUrl = k => k === 'sl-video' ? SL_POSTER : IMAGES.includes(k) ? '/images/' + k : '';
     // Kadrējums kā pirmās lapas kartītēs.
-    const IMG_POS = { 'ddj1.jpg': '40% 35%', 'ddj2.jpg': 'center 20%', 'arfa3.jpg': 'center 75%' };
+    const IMG_POS = { 'ddj1.jpg': '40% 35%', 'ddj2.jpg': 'center 20%', 'arfa3.jpg': 'center 75%', 'sax.ceremonija.jpg': 'center 30%' };
+    // Divu bilžu kartītes — tieši kā pirmajā lapā (katra bilde 374 : 300, starp tām 4px; tas pats kadrējums un filtri).
+    const PRESETS = {
+      'card-fire': { label: 'Uguns šova kartīte (2 bildes, pirmā lapa)', pics: [
+        { f: 'fire1.jpg' },
+        { f: 'fire3.jpg', pos: '65% center' }
+      ] },
+      'card-arfa': { label: 'Arfas kartīte (2 bildes, pirmā lapa)', pics: [
+        { f: 'arfa3.jpg', pos: 'center 75%', filter: 'brightness(1.12) contrast(0.98) saturate(1.1)' },
+        { f: 'harp1.jpg', pos: '100% center', tf: 'scale(1.33)', origin: '85% 46%', filter: 'saturate(0.92) sepia(0.08)' }
+      ] },
+      'sl-video': { label: 'Sound and Lights video (pirmā lapa)', pics: [{ url: SL_POSTER }] }
+    };
+    const validImg = k => k in PRESETS || IMAGES.includes(k);
+    const picsOf = k => PRESETS[k] ? PRESETS[k].pics : IMAGES.includes(k) ? [{ f: k, pos: IMG_POS[k] }] : [];
+    const picUrl = p => p.url || '/images/' + p.f;
     // Pirmās lapas kartītes bilde pēc pozīcijas nosaukuma (vai sākuma id).
     function cardImg(it) {
       const n = (it.name || '').toLowerCase();
-      if (n.includes('uguns') || n.includes('fire')) return 'fire1.jpg';
-      if (n.includes('arf') || n.includes('harp')) return 'harp1.jpg';
+      if (n.includes('uguns') || n.includes('fire')) return 'card-fire';
+      if (n.includes('arf') || n.includes('harp')) return 'card-arfa';
       if (n.includes('skaņ') || n.includes('skan') || n.includes('gaism') || n.includes('light')) return 'sl-video';
       if (n.includes('dj')) return 'ddj1.jpg';
-      if (n.includes('ceremonij') || n.includes('saks') || n.includes('sax')) return 'ddj2.jpg';
+      if (n.includes('ceremonij') || n.includes('saks') || n.includes('sax')) return 'sax.ceremonija.jpg';   // lietotāja bilde 2026-12-13
       if (n.includes('piano') || n.includes('klavier')) return 'piano1.jpg';
       if (n.includes('roze') || n.includes('rose')) return 'characters1.jpg';
       if (n.includes('acis') || n.includes('eyes')) return 'eyes1.jpg';
       if (n.includes('glezn') || n.includes('paint')) return 'paint1.jpg';
-      return { dj: 'ddj1.jpg', cer: 'ddj2.jpg', sg: 'sl-video', fire: 'fire1.jpg', arfa: 'harp1.jpg' }[it.id] || '';
+      return { dj: 'ddj1.jpg', cer: 'sax.ceremonija.jpg', sg: 'sl-video', fire: 'card-fire', arfa: 'card-arfa' }[it.id] || '';
     }
     const imgOf = it => it.img === 'none' ? '' : validImg(it.img) ? it.img : cardImg(it);
 
@@ -625,12 +644,20 @@
     function showInfo(it, user) {
       const box = $('info');
       if (!it) { box.hidden = true; return; }
-      const key = imgOf(it), src = imgUrl(key);
-      $('info-media').hidden = !src;
-      if (src) {
-        const im = $('info-img');
-        if (im.getAttribute('src') !== src) im.src = src;
-        im.style.objectPosition = IMG_POS[key] || '';
+      const key = imgOf(it), pics = picsOf(key), media = $('info-media');
+      media.hidden = !pics.length;
+      if (media.dataset.key !== key) {
+        media.dataset.key = key;
+        media.classList.toggle('two', pics.length > 1);
+        media.replaceChildren(...pics.map(p => {
+          const cell = el('div', 'info-pic'), im = el('img');
+          im.alt = ''; im.src = picUrl(p);
+          if (p.pos) im.style.objectPosition = p.pos;
+          if (p.filter) im.style.filter = p.filter;
+          if (p.tf) { im.style.transform = p.tf; im.style.transformOrigin = p.origin || ''; }
+          cell.append(im);
+          return cell;
+        }));
       }
       $('info-title').textContent = it.name || '';
       $('info-text').textContent = it.info || '';
@@ -727,7 +754,7 @@
         if (opts.onHover) {
           const keep = shown && items.find(i => i.id === shown.id); shown = null; hover(keep || items[0] || null);
           // Bildes ielādē jau iepriekš, lai, mainot pozīciju, bilde parādās uzreiz.
-          for (const it of items) { const s = imgUrl(imgOf(it)); if (s) new Image().src = s; }
+          for (const it of items) for (const p of picsOf(imgOf(it))) new Image().src = picUrl(p);
         }
       }
       // Atķeksētās pozīcijas (secībā) ar to cenu un kopsummu — saglabāšanai klienta versijā.
@@ -771,11 +798,11 @@
 
     // ---------- Klienta komentārs / jautājums ----------
     // bkNotes/{h}/versions/{vid} = { text, uid, at, saved }. Rakstot saglabājas automātiski (melnraksts,
-    // saved:false); "Saglabāt" to nofiksē (saved:true) un nākamā izmaiņa jau ir jauna versija.
+    // saved:false); "Rezervēt" (agrāk "Saglabāt") to nofiksē (saved:true) un nākamā izmaiņa jau ir jauna versija.
     // Admins redz visas versijas zem "Klients redz".
     const notesCol = h => collection(db, 'bkNotes', h, 'versions');
     const tsMs = v => (v && v.toMillis ? v.toMillis() : 0);
-    // Versijā: text, call ('ja' | 'ne' | ''), phone. Poga "Saglabāt" bāla, kamēr nav nekā jauna.
+    // Versijā: text, call ('ja' | 'ne' | ''), phone. Poga "Rezervēt" bāla, kamēr nav nekā jauna.
     let noteH = null, draftId = null, lastSaved = null, cNoteTimer = null, callAns = '';
     // + sel (atķeksētās pozīcijas ar cenu) un total — saglabāt var arī tikai ar ķeksi.
     const noteState = () => ({ text: $('c-note').value, call: callAns, phone: callAns === 'ja' ? $('c-phone').value.trim() : '', ...clientCalc.getSel() });
@@ -1094,7 +1121,7 @@
         for (const v of vs) {
           const c = el('div', 'note-v' + (v.saved ? '' : ' draft'));
           const when = v.at && v.at.toDate ? fmtDate(v.at.toDate()) : '';
-          c.append(el('div', 'when', when + (v.saved ? '' : ' · nav nospiests "Saglabāt"')));
+          c.append(el('div', 'when', when + (v.saved ? '' : ' · nav nospiests "Rezervēt"')));
           if (v.text) c.append(el('div', 'txt', v.text));
           if (v.call) c.append(el('div', 'call', 'Vai vēlaties sazvanīties? ' + (v.call === 'ja' ? 'Jā' + (v.phone ? ' · ' + v.phone : '') : 'Nē')));
           if (Array.isArray(v.sel) && v.sel.length) {
@@ -1382,7 +1409,7 @@
           const img = el('select', 'field');
           img.title = 'Bilde info logā';
           img.append(new Option('Kā pirmajā lapā', ''), new Option('Bez bildes', 'none'),
-            new Option('Sound and Lights video (pirmā lapa)', 'sl-video'), ...IMAGES.map(n => new Option(n, n)));
+            ...Object.entries(PRESETS).map(([k, v]) => new Option(v.label, k)), ...IMAGES.map(n => new Option(n, n)));
           img.value = it.img === 'none' || validImg(it.img) ? it.img : '';
           img.addEventListener('change', () => { it.img = img.value; save(); });
           const lnk = el('input', 'field');
