@@ -629,14 +629,14 @@
       const n = (it.name || '').toLowerCase();
       if (n.includes('uguns') || n.includes('fire')) return 'card-fire';
       if (n.includes('arf') || n.includes('harp')) return 'card-arfa';
-      if (n.includes('skaņ') || n.includes('skan') || n.includes('gaism') || n.includes('light')) return 'sl-video';
+      if (n.includes('skaņ') || n.includes('skan') || n.includes('gaism') || n.includes('light')) return 'lights2.jpg';   // lietotāja izvēle 2026-12-13
       if (n.includes('dj')) return 'ddj1.jpg';
       if (n.includes('ceremonij') || n.includes('saks') || n.includes('sax')) return 'sax.ceremonija.jpg';   // lietotāja bilde 2026-12-13
       if (n.includes('piano') || n.includes('klavier')) return 'piano1.jpg';
       if (n.includes('roze') || n.includes('rose')) return 'characters1.jpg';
       if (n.includes('acis') || n.includes('eyes')) return 'eyes1.jpg';
       if (n.includes('glezn') || n.includes('paint')) return 'paint1.jpg';
-      return { dj: 'ddj1.jpg', cer: 'sax.ceremonija.jpg', sg: 'sl-video', fire: 'card-fire', arfa: 'card-arfa' }[it.id] || '';
+      return { dj: 'ddj1.jpg', cer: 'sax.ceremonija.jpg', sg: 'lights2.jpg', fire: 'card-fire', arfa: 'card-arfa' }[it.id] || '';
     }
     const imgOf = it => it.img === 'none' ? '' : validImg(it.img) ? it.img : cardImg(it);
 
