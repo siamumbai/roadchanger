@@ -274,6 +274,9 @@
     .ed-info-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0.5rem; }
     .ed-info-f { display: flex; flex-direction: column; gap: 0.25rem; font-size: 0.78rem; color: #7A5C38; }
     .ed-info-f .field { padding: 0.45rem 0.65rem; font-size: 0.85rem; }
+    .ed-info-btn { flex: 0 0 auto; }
+    .ed-info-btn.on { background: #B07320; border-color: #B07320; color: #fff; }
+    .ed-info-tools { justify-content: flex-end; }
     /* Variāciju karte: rindā pozīcija, kolonnā — kas atķeksēts pirms tās; šūnā cena */
     .map-block { margin-top: 2.5rem; }
     .map-note { font-size: 0.85rem; color: #7A5C38; line-height: 1.6; margin-bottom: 0.9rem; }
@@ -1102,6 +1105,7 @@
       $('p-note').value = cur.note;
       $('save-state').textContent = '';
       renderProfileMeta();
+      openInfo.clear();
       renderEditor();
       previewCalc.set(cfg, true);
       $('p-del-zone').replaceChildren(delProfileButton());
@@ -1342,6 +1346,7 @@
       w.append(inp, el('span', '', '€'));
       return w;
     }
+    const openInfo = new Set();   // pozīcijas, kurām Admin atvērts "Info" (paliek atvērts arī pēc ↑ ↓)
     function renderEditor() {
       const ed = $('editor');
       ed.innerHTML = '';
@@ -1379,13 +1384,12 @@
             document.querySelectorAll(`#map [data-name-id="${it.id}"]`).forEach(e => { e.textContent = it.name || '(bez nosaukuma)'; });
             save();
           });
-          const tools = el('div', 'tools');
-          tools.append(
-            toolButton('↑', 'Uz augšu', () => { moveIn(g.items, ii, -1); renderEditor(); save(true); }, ii === 0),
-            toolButton('↓', 'Uz leju', () => { moveIn(g.items, ii, 1); renderEditor(); save(true); }, ii === g.items.length - 1),
-            delButton(() => { g.items.splice(ii, 1); dropRefs(new Set([it.id])); renderEditor(); save(true); })
-          );
-          line.append(name, money(it.price, v => { it.price = v; updateMapBase(it); save(); }), tools);
+          // Poga "Info" atver pozīcijas info (teksts, bilde, saite) un ↑ ↓ × (lietotāja lēmums 2026-12-13).
+          const open = openInfo.has(it.id);
+          const infoBtn = el('button', 'btn btn-line btn-sm ed-info-btn' + (open ? ' on' : ''), 'Info');
+          infoBtn.type = 'button';
+          infoBtn.setAttribute('aria-expanded', open);
+          line.append(name, money(it.price, v => { it.price = v; updateMapBase(it); save(); }), infoBtn);
           row.appendChild(line);
 
           // Noteikumi: cena, ja atzīmēts arī kas cits; un "tikai kopā ar".
@@ -1401,6 +1405,15 @@
 
           // Info logs klientam (hover uz pozīcijas): teksts, bilde, "Uzzināt vairāk" saite.
           const info = el('div', 'ed-info');
+          info.hidden = !open;
+          infoBtn.addEventListener('click', () => {
+            const now = info.hidden;
+            info.hidden = !now;
+            infoBtn.classList.toggle('on', now);
+            infoBtn.setAttribute('aria-expanded', now);
+            now ? openInfo.add(it.id) : openInfo.delete(it.id);
+            if (now) txt.focus();
+          });
           const txt = el('textarea', 'field');
           txt.rows = 3; txt.placeholder = 'Info';
           txt.value = it.info || '';
@@ -1418,7 +1431,13 @@
           lnk.addEventListener('input', () => { it.link = lnk.value.trim(); save(); });
           const lab = (t, f) => { const l = el('label', 'ed-info-f'); l.append(el('span', '', t), f); return l; };
           opts2.append(lab('Bilde', img), lab('Uzzināt vairāk', lnk));
-          info.append(txt, opts2);
+          const tools = el('div', 'tools ed-info-tools');
+          tools.append(
+            toolButton('↑', 'Uz augšu', () => { moveIn(g.items, ii, -1); renderEditor(); save(true); }, ii === 0),
+            toolButton('↓', 'Uz leju', () => { moveIn(g.items, ii, 1); renderEditor(); save(true); }, ii === g.items.length - 1),
+            delButton(() => { g.items.splice(ii, 1); openInfo.delete(it.id); dropRefs(new Set([it.id])); renderEditor(); save(true); })
+          );
+          info.append(txt, opts2, tools);
           row.appendChild(info);
 
           box.appendChild(row);
