@@ -165,6 +165,25 @@
     .c-note { margin-top: 2rem; }
     .c-note-label { display: block; font-family: 'Libre Baskerville', Georgia, serif; font-size: 1.15rem; margin-bottom: 0.75rem; color: #2C2416; }
     .c-note-gap { margin-top: 1.75rem; }
+    /* Kāzu vieta / Kāzu datums: uzraksts un lauks vienā rindā, lauki sākas vienā līnijā */
+    .c-facts { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; column-gap: 1rem; row-gap: 0.75rem; }
+    .c-facts .c-note-label { margin: 0; cursor: pointer; }
+    .c-date-wrap { position: relative; }
+    .c-date { display: block; text-align: left; line-height: normal; color: #2C2416; }
+    .cal { position: absolute; z-index: 20; top: calc(100% + 0.4rem); left: 0; width: 19rem; max-width: calc(100vw - 2rem);
+      background: #fff; border: 0.5px solid #E0CCA4; border-radius: 12px; box-shadow: 0 8px 24px rgba(44,36,22,0.12); padding: 0.75rem; }
+    .cal-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.5rem; }
+    .cal-title { font-family: 'Libre Baskerville', Georgia, serif; font-size: 1rem; color: #2C2416; }
+    .cal-nav { width: 2.2rem; height: 2.2rem; border-radius: 8px; font-size: 1.3rem; line-height: 1; color: #B07320; }
+    .cal-nav:hover:not(:disabled) { background: #FDF5E6; }
+    .cal-nav:disabled { opacity: 0.25; cursor: default; }
+    .cal-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 0.15rem; text-align: center; }
+    .cal-wd { font-size: 0.72rem; letter-spacing: 0.05em; color: #A8916E; padding: 0.25rem 0; }
+    .cal-day { aspect-ratio: 1; border-radius: 8px; font-size: 0.9rem; color: #2C2416; font-variant-numeric: tabular-nums; }
+    .cal-day:hover:not(:disabled) { background: #FDF5E6; }
+    .cal-day.today { color: #B07320; font-weight: 700; }
+    .cal-day.on { background: #B07320; color: #fff; }
+    .cal-day:disabled { opacity: 0.3; cursor: default; }
     .c-note textarea.field { min-height: 8rem; resize: vertical; font-family: inherit; line-height: 1.5; }
     .c-note-foot { display: flex; justify-content: flex-end; align-items: center; gap: 1rem; margin-top: 1.25rem; }
     .c-note-foot .btn:disabled { opacity: 0.55; cursor: default; }
@@ -333,6 +352,7 @@
       .info-slot { display: none; }
       /* Telefonā pa labi vietas nav — "Došu ziņu 😉" pa kreisi no pogas, poga paliek vietā */
       .c-note-done { left: auto; right: 100%; margin-left: 0; margin-right: 1rem; }
+      .cal { left: auto; right: 0; }
       /* iPhone pietuvina lapu, ja ievades lauka burti < 16px (ar zoom 0.9) — tāpēc telefonā lielāki */
       .field, textarea.field, input, textarea, select { font-size: 18px; }
       nav { padding: 0.75rem 1rem; }
@@ -389,8 +409,15 @@
         </aside>
       </div>
       <div class="c-note">
-        <label class="c-note-label" for="c-venue">Kāzu Vieta</label>
-        <input class="field" id="c-venue" autocomplete="off" />
+        <div class="c-facts">
+          <label class="c-note-label" for="c-venue">Kāzu vieta:</label>
+          <input class="field" id="c-venue" autocomplete="off" />
+          <label class="c-note-label" for="c-date">Kāzu datums:</label>
+          <div class="c-date-wrap">
+            <button class="field c-date" id="c-date" type="button" aria-haspopup="dialog" aria-expanded="false">&nbsp;</button>
+            <div class="cal" id="c-cal" role="dialog" hidden></div>
+          </div>
+        </div>
         <label class="c-note-label c-note-gap" for="c-note">Vai vēlaties ko jautāt vai noprecizēt?</label>
         <textarea class="field" id="c-note" rows="5"></textarea>
         <div class="c-call">
@@ -862,10 +889,59 @@
     // Versijā: text, call ('ja' | 'ne' | ''), phone. Poga "Rezervēt" bāla, kamēr nav nekā jauna.
     let noteH = null, draftId = null, lastSaved = null, cNoteTimer = null, callAns = '';
     // + sel (atķeksētās pozīcijas ar cenu) un total — saglabāt var arī tikai ar ķeksi.
-    const noteState = () => ({ text: $('c-note').value, venue: $('c-venue').value, call: callAns, phone: callAns === 'ja' ? $('c-phone').value.trim() : '', ...clientCalc.getSel() });
+    // Kāzu datums: klikšķis atver mēneša kalendāru, izvēlētais datums parādās laukā pa labi no uzraksta.
+    const LV_MONTHS = ['Janvāris', 'Februāris', 'Marts', 'Aprīlis', 'Maijs', 'Jūnijs', 'Jūlijs', 'Augusts', 'Septembris', 'Oktobris', 'Novembris', 'Decembris'];
+    const LV_WD = ['P', 'O', 'T', 'C', 'Pk', 'S', 'Sv'];
+    const p2 = n => String(n).padStart(2, '0');
+    const isoDay = (y, m, d) => `${y}-${p2(m + 1)}-${p2(d)}`;
+    const fmtWed = iso => { const [y, m, d] = iso.split('-'); return `${d}.${m}.${y}`; };
+    let dateVal = '', calY = 0, calM = 0;
+    function setDate(v) { dateVal = /^\d{4}-\d{2}-\d{2}$/.test(v || '') ? v : ''; $('c-date').textContent = dateVal ? fmtWed(dateVal) : '\u00a0'; }
+    function renderCal() {
+      const now = new Date(), today = isoDay(now.getFullYear(), now.getMonth(), now.getDate());
+      const cal = $('c-cal'); cal.replaceChildren();
+      const head = el('div', 'cal-head');
+      const prev = el('button', 'cal-nav', '‹'), next = el('button', 'cal-nav', '›');
+      prev.type = next.type = 'button';
+      prev.disabled = calY < now.getFullYear() || (calY === now.getFullYear() && calM <= now.getMonth());
+      prev.addEventListener('click', () => { if (--calM < 0) { calM = 11; calY--; } renderCal(); });
+      next.addEventListener('click', () => { if (++calM > 11) { calM = 0; calY++; } renderCal(); });
+      head.append(prev, el('span', 'cal-title', LV_MONTHS[calM] + ' ' + calY), next);
+      const grid = el('div', 'cal-grid');
+      for (const w of LV_WD) grid.append(el('span', 'cal-wd', w));
+      const lead = (new Date(calY, calM, 1).getDay() + 6) % 7;   // pirmdiena = pirmā kolonna
+      for (let i = 0; i < lead; i++) grid.append(el('span'));
+      const days = new Date(calY, calM + 1, 0).getDate();
+      for (let d = 1; d <= days; d++) {
+        const iso = isoDay(calY, calM, d);
+        const b = el('button', 'cal-day' + (iso === today ? ' today' : '') + (iso === dateVal ? ' on' : ''), String(d));
+        b.type = 'button'; b.disabled = iso < today;
+        b.addEventListener('click', () => { setDate(iso === dateVal ? '' : iso); openCal(false); noteChanged(); });
+        grid.append(b);
+      }
+      cal.append(head, grid);
+    }
+    function openCal(open) {
+      if (open) {
+        const base = dateVal ? new Date(dateVal + 'T12:00') : new Date();
+        calY = base.getFullYear(); calM = base.getMonth();
+        renderCal();
+      }
+      $('c-cal').hidden = !open;
+      $('c-date').setAttribute('aria-expanded', open);
+    }
+    $('c-date').addEventListener('click', () => openCal($('c-cal').hidden));
+    // composedPath — mēneša bultas pārzīmē kalendāru, un klikšķa mērķis vairs nav lapā.
+    document.addEventListener('click', e => {
+      if ($('c-cal').hidden) return;
+      const path = e.composedPath();
+      if (!path.includes($('c-cal').parentNode) && !path.some(n => n.matches?.('label[for="c-date"]'))) openCal(false);
+    });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('c-cal').hidden) { openCal(false); $('c-date').focus(); } });
+    const noteState = () => ({ text: $('c-note').value, venue: $('c-venue').value, date: dateVal, call: callAns, phone: callAns === 'ja' ? $('c-phone').value.trim() : '', ...clientCalc.getSel() });
     const selKey = st => (st.sel || []).map(x => x.id + ':' + x.price).join(',');
-    const sameAsSaved = st => lastSaved && st.text === lastSaved.text && st.venue === lastSaved.venue && st.call === lastSaved.call && st.phone === lastSaved.phone && selKey(st) === selKey(lastSaved);
-    const isEmpty = st => !st.text.trim() && !st.venue.trim() && !st.call && !st.phone && !st.sel.length;
+    const sameAsSaved = st => lastSaved && st.text === lastSaved.text && st.venue === lastSaved.venue && st.date === lastSaved.date && st.call === lastSaved.call && st.phone === lastSaved.phone && selKey(st) === selKey(lastSaved);
+    const isEmpty = st => !st.text.trim() && !st.venue.trim() && !st.date && !st.call && !st.phone && !st.sel.length;
     function cNoteState(t, err) { const e = $('c-note-state'); e.textContent = t; e.className = 'save-state' + (err ? ' err' : ''); }
     // Nav ko saglabāt: tas pats, kas saglabāts, vai tukšs, ja arī iepriekš nekā nebija.
     // Tukšu var saglabāt, ja iepriekš bija ķeksis/teksts — lai pirms sūtīšanas klientam viss būtu tīrs.
@@ -878,7 +954,7 @@
     }
     async function loadClientNote(h) {
       noteH = h; draftId = null; lastSaved = null;
-      $('c-note').value = ''; $('c-venue').value = ''; $('c-phone').value = ''; setCall(''); cNoteState('');
+      $('c-note').value = ''; $('c-venue').value = ''; setDate(''); openCal(false); $('c-phone').value = ''; setCall(''); cNoteState('');
       try {
         const vs = (await getDocs(notesCol(h))).docs.map(d => ({ id: d.id, ...d.data() }))
           .sort((a, b) => tsMs(b.at) - tsMs(a.at));
@@ -886,6 +962,7 @@
         if (last) {
           $('c-note').value = last.text || '';
           $('c-venue').value = last.venue || '';
+          setDate(last.date || '');
           $('c-phone').value = last.phone || '';
           setCall(last.call || '');
           if (Array.isArray(last.sel)) clientCalc.setOrder(last.sel.map(x => x.id));
@@ -1186,7 +1263,8 @@
           const c = el('div', 'note-v' + (v.saved ? '' : ' draft'));
           const when = v.at && v.at.toDate ? fmtDate(v.at.toDate()) : '';
           c.append(el('div', 'when', when + (v.saved ? '' : ' · nav nospiests "Rezervēt"')));
-          if (v.venue) c.append(el('div', 'call', 'Kāzu Vieta: ' + v.venue));
+          if (v.venue) c.append(el('div', 'call', 'Kāzu vieta: ' + v.venue));
+          if (v.date) c.append(el('div', 'call', 'Kāzu datums: ' + fmtWed(v.date)));
           if (v.text) c.append(el('div', 'txt', v.text));
           if (v.call) c.append(el('div', 'call', 'Vai vēlaties sazvanīties? ' + (v.call === 'ja' ? 'Jā' + (v.phone ? ' · ' + v.phone : '') : 'Nē')));
           if (Array.isArray(v.sel) && v.sel.length) {
