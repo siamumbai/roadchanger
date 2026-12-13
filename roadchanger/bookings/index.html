@@ -61,21 +61,28 @@
 
     /* ---------- Cenu tabula ---------- */
     .prices-section { max-width: 40rem; margin: 0 auto; padding: clamp(2rem, 5vw, 3.5rem) 2rem 4rem; }
-    /* Datorā: cenas kreisajā, info logs labajā (hover uz pozīcijas → tās info) */
+    /* Datorā: cenas lapas vidū, info logs labajā (hover uz pozīcijas → tās info).
+       Kolonnas 27 : 40 : 27 — proporcijas vienādas jebkurā ekrāna platumā. */
     #client .prices-section {
-      max-width: 72rem; display: grid; column-gap: 2.25rem; align-items: start;
-      grid-template-columns: minmax(0, 40fr) minmax(0, 27fr);
+      max-width: calc(94rem + 4.5rem + 4rem); display: grid; column-gap: 2.25rem; align-items: start;
+      grid-template-columns: minmax(0, 27fr) minmax(0, 40fr) minmax(0, 27fr);
     }
-    #client .prices-title { grid-column: 1; grid-row: 1; }
-    #client-calc { grid-column: 1; grid-row: 2; }
-    #client .c-note { grid-column: 1; grid-row: 3; }
+    #client .prices-title { grid-column: 2; grid-row: 1; }
+    #client-calc { grid-column: 2; grid-row: 2; }
+    #client .c-note { grid-column: 2; grid-row: 3; }
     /* Info logs vismaz cenu kartītes augstumā ("Uzzināt vairāk" pie kartītes apakšas); garāks teksts — logs garāks, pārējais nelēkā */
-    .info-slot { grid-column: 2; grid-row: 2; align-self: stretch; contain: size; }
+    .info-slot { grid-column: 3; grid-row: 2; align-self: stretch; contain: size; }
     .info {
       min-height: 100%;
+      /* Atverot neredzams; pēc pirmā hover 2 s laikā parādās un paliek */
+      opacity: 0; visibility: hidden; transform: translateY(0.75rem);
       background: #fff; border: 0.5px solid #E0CCA4; border-radius: 12px;
       box-shadow: 0 4px 18px rgba(44, 36, 22, 0.07);
       overflow: hidden; display: flex; flex-direction: column;
+    }
+    .info.in {
+      opacity: 1; visibility: visible; transform: none;
+      transition: opacity 2s ease, transform 2s cubic-bezier(0.2, 0.7, 0.2, 1);
     }
     .info-media { aspect-ratio: 16 / 10; background: #FDF5E6; overflow: hidden; flex: 0 0 auto; }
     .info-media img { width: 100%; height: 100%; object-fit: cover; display: block; }
@@ -584,6 +591,7 @@
     // Saitei tikai ceļš lapā (/dj/) vai http(s) adrese.
     const safeHref = s => { s = (s || '').trim(); return /^(\/|https?:\/\/)/i.test(s) ? s : (/^[\w-]+(\.[\w-]+)+(\/|$)/.test(s) ? 'https://' + s : ''); };
     // Bildes no /images/ (Admin izvēlas sarakstā).
+    // it.img: '' = kā roadchanger.com pirmās lapas kartītē (pēc nosaukuma, cardImg), 'none' = bez bildes, citādi faila nosaukums.
     const IMAGES = ['hero', 'about', 'ddj1', 'ddj2', 'm-ddj1.1', 'm-ddj1.2',
       ...Array.from({ length: 15 }, (_, i) => 'dj' + (i + 1)),
       'fire1', 'fire2', 'fire3', 'bigfire1', ...Array.from({ length: 6 }, (_, i) => 'fs' + (i + 1)),
@@ -591,14 +599,39 @@
       'lights1', 'lights2', 'lights3', 'piano1', 'piano2', 'characters1', 'characters2',
       'eyes1', 'eyes2', 'paint1', 'paint2', ...Array.from({ length: 14 }, (_, i) => 'rozes' + (i + 1)), 'rider1'
     ].map(n => n + '.jpg');
-    const imgSrc = name => IMAGES.includes(name) ? '/images/' + name : '';
+    // "Need Sound and Lights?" pirmajā lapā ir video — tā kadrs no bunny.net (thumbnail.jpg tur ir 404, thumbnail_1.jpg strādā).
+    const SL_POSTER = 'https://vz-7bf5e195-7d3.b-cdn.net/6dbc668d-3945-4cb1-b3d3-299a46fc062c/thumbnail_1.jpg';
+    const validImg = k => k === 'sl-video' || IMAGES.includes(k);
+    const imgUrl = k => k === 'sl-video' ? SL_POSTER : IMAGES.includes(k) ? '/images/' + k : '';
+    // Kadrējums kā pirmās lapas kartītēs.
+    const IMG_POS = { 'ddj1.jpg': '40% 35%', 'ddj2.jpg': 'center 20%', 'arfa3.jpg': 'center 75%' };
+    // Pirmās lapas kartītes bilde pēc pozīcijas nosaukuma (vai sākuma id).
+    function cardImg(it) {
+      const n = (it.name || '').toLowerCase();
+      if (n.includes('uguns') || n.includes('fire')) return 'fire1.jpg';
+      if (n.includes('arf') || n.includes('harp')) return 'harp1.jpg';
+      if (n.includes('skaņ') || n.includes('skan') || n.includes('gaism') || n.includes('light')) return 'sl-video';
+      if (n.includes('dj')) return 'ddj1.jpg';
+      if (n.includes('ceremonij') || n.includes('saks') || n.includes('sax')) return 'ddj2.jpg';
+      if (n.includes('piano') || n.includes('klavier')) return 'piano1.jpg';
+      if (n.includes('roze') || n.includes('rose')) return 'characters1.jpg';
+      if (n.includes('acis') || n.includes('eyes')) return 'eyes1.jpg';
+      if (n.includes('glezn') || n.includes('paint')) return 'paint1.jpg';
+      return { dj: 'ddj1.jpg', cer: 'ddj2.jpg', sg: 'sl-video', fire: 'fire1.jpg', arfa: 'harp1.jpg' }[it.id] || '';
+    }
+    const imgOf = it => it.img === 'none' ? '' : validImg(it.img) ? it.img : cardImg(it);
 
-    function showInfo(it) {
+    // user = klients uzbrauca ar peli (pirmo reizi → logs 2 s laikā parādās un paliek).
+    function showInfo(it, user) {
       const box = $('info');
       if (!it) { box.hidden = true; return; }
-      const src = imgSrc(it.img);
+      const key = imgOf(it), src = imgUrl(key);
       $('info-media').hidden = !src;
-      if (src) $('info-img').src = src;
+      if (src) {
+        const im = $('info-img');
+        if (im.getAttribute('src') !== src) im.src = src;
+        im.style.objectPosition = IMG_POS[key] || '';
+      }
       $('info-title').textContent = it.name || '';
       $('info-text').textContent = it.info || '';
       $('info-text').hidden = !it.info;
@@ -607,6 +640,7 @@
       a.hidden = !href;
       if (href) { a.href = href; a.innerHTML = 'Uzzināt vairāk ' + GO_SVG; }
       box.hidden = false;
+      if (user) box.classList.add('in');
     }
 
     function makeCalc(root, opts = {}) {
@@ -619,7 +653,8 @@
       card.append(wrap, total);
       root.appendChild(card);
       let shown = null;
-      const hover = it => { if (opts.onHover && it !== shown) { shown = it; opts.onHover(it); } };
+      // user = īsts hover/fokuss (parāda info logu); bez tā — tikai atjauno saturu.
+      const hover = (it, user) => { if (opts.onHover && (user || it !== shown)) { shown = it; opts.onHover(it, user); } };
 
       let items = [];
       const rows = new Map();
@@ -676,8 +711,8 @@
             const row = el('label', 'row');
             row.innerHTML = '<input type="checkbox" /><span class="box"></span><span class="name"></span><span class="price"><span class="old"></span><span class="now"></span></span>';
             row.querySelector('.name').textContent = it.name;
-            row.addEventListener('mouseenter', () => hover(it));
-            row.addEventListener('focusin', () => hover(it));
+            row.addEventListener('mouseenter', () => hover(it, true));
+            row.addEventListener('focusin', () => hover(it, true));
             const cb = row.querySelector('input');
             cb.addEventListener('change', () => { cb.checked ? order.push(it.id) : untick(it.id); update(); if (opts.onChange) opts.onChange(); });
             rows.set(it.id, row);
@@ -688,8 +723,12 @@
         for (const id of [...order]) if (!rows.has(id)) untick(id);
         if (!items.length) wrap.appendChild(el('div', 'calc-empty', '—'));
         update();
-        // Info logā paliek pēdējā pozīcija ar peli (Admin izmaiņas — uzreiz); sākumā — pirmā.
-        if (opts.onHover) { const keep = shown && items.find(i => i.id === shown.id); shown = null; hover(keep || items[0] || null); }
+        // Info logā paliek pēdējā pozīcija ar peli (Admin izmaiņas — uzreiz); sākumā — pirmā (logs vēl neredzams).
+        if (opts.onHover) {
+          const keep = shown && items.find(i => i.id === shown.id); shown = null; hover(keep || items[0] || null);
+          // Bildes ielādē jau iepriekš, lai, mainot pozīciju, bilde parādās uzreiz.
+          for (const it of items) { const s = imgUrl(imgOf(it)); if (s) new Image().src = s; }
+        }
       }
       // Atķeksētās pozīcijas (secībā) ar to cenu un kopsummu — saglabāšanai klienta versijā.
       function getSel() {
@@ -1179,7 +1218,7 @@
             id: it.id, name: it.name || '', price: Number(it.price) || 0,
             off: Object.fromEntries(Object.entries(offOf(it)).filter(([k, v]) => k !== it.id && typeof v === 'number' && v >= 0)),
             withOther: withOtherOf(it),
-            info: it.info || '', img: imgSrc(it.img) ? it.img : '', link: linkOfItem(it)
+            info: it.info || '', img: it.img === 'none' || validImg(it.img) ? it.img : '', link: linkOfItem(it)
           }))
         }))
       };
@@ -1342,8 +1381,9 @@
           const opts2 = el('div', 'ed-info-row');
           const img = el('select', 'field');
           img.title = 'Bilde info logā';
-          img.append(new Option('Bez bildes', ''), ...IMAGES.map(n => new Option(n, n)));
-          img.value = it.img || '';
+          img.append(new Option('Kā pirmajā lapā', ''), new Option('Bez bildes', 'none'),
+            new Option('Sound and Lights video (pirmā lapa)', 'sl-video'), ...IMAGES.map(n => new Option(n, n)));
+          img.value = it.img === 'none' || validImg(it.img) ? it.img : '';
           img.addEventListener('change', () => { it.img = img.value; save(); });
           const lnk = el('input', 'field');
           lnk.placeholder = 'piem. /dj/'; lnk.title = '"Uzzināt vairāk" saite (tukšs — bez saites)';
