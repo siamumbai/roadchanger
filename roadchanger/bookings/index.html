@@ -472,7 +472,7 @@
       </div>
 
       <div class="a-preview">
-        <div class="a-head"><h2 class="a-title">Klients redz</h2></div>
+        <div class="a-head"><h2 class="a-title">Klients redz</h2><button class="btn btn-line btn-sm" id="p-open" type="button">Atvērt</button></div>
         <div id="preview-calc"></div>
         <div class="a-notes">
           <h3 class="a-sub">Vai vēlaties ko jautāt vai noprecizēt?</h3>
@@ -810,7 +810,11 @@
     // Saite ar paroli: roadchanger.com/bookings#parole — atver uzreiz, paroli rakstīt nevajag.
     let hashPw = '';
     try { hashPw = norm(decodeURIComponent(location.hash.slice(1))); } catch {}
-    if (location.hash) history.replaceState(null, '', location.pathname + location.search);
+    // Admin priekšskatījums (Admin → "Klients redz" → "Atvērt"): /bookings/?skats#parole — tieši tas, ko klients
+    // redz pēc paroles, bet nekas netiek ierakstīts (nav bkMembers, nav bkNotes versiju). Strādā tikai adminam.
+    const PREVIEW = new URLSearchParams(location.search).has('skats');
+    let previewMode = false;
+    if (location.hash && !PREVIEW) history.replaceState(null, '', location.pathname + location.search);
     // Ja adreses joslā nomaina tikai #paroli, pārlūks lapu nepārlādē — pārlādējam paši.
     addEventListener('hashchange', () => { if (location.hash.length > 1) location.reload(); });
 
@@ -874,6 +878,8 @@
       if (!noteH || !auth.currentUser) return;
       const st = noteState();
       if (nothingToSave(st)) { refreshSaveBtn(); return; }
+      // Admina priekšskatījumā viss kā klientam, tikai nekas netiek saglabāts.
+      if (previewMode) { if (saved) { lastSaved = st; $('c-note-done').hidden = false; } cNoteState(''); refreshSaveBtn(); return; }
       const id = draftId || uid();
       try {
         await setDoc(doc(db, 'bkNotes', noteH, 'versions', id), { ...st, uid: auth.currentUser.uid, at: serverTimestamp(), saved });
@@ -909,6 +915,7 @@
         return;
       }
       const h = await keyId(pw);
+      if (PREVIEW && (await getDoc(doc(db, 'scnAdmins', user.uid))).exists()) { previewMode = true; await openClient(h); return; }
       // Viens pārlūks var būt atvērts vairākiem profiliem: dalība = bkMembers/{uid}_{h}.
       await setDoc(doc(db, 'bkMembers', user.uid + '_' + h), { h, uid: user.uid, at: serverTimestamp() });
       await openClient(h);
@@ -1227,6 +1234,8 @@
     });
 
     $('p-copy').addEventListener('click', () => copyLink(cur.pw));
+    // "Atvērt" pie "Klients redz": jaunā cilnē klienta skats ar info logu (bez ierakstiem klienta datos).
+    $('p-open').addEventListener('click', () => { if (cur) window.open('/bookings/?skats#' + encodeURIComponent(cur.pw), '_blank'); });
     $('p-dup').addEventListener('click', async () => {
       $('p-dup').disabled = true;
       try {
