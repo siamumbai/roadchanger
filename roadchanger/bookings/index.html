@@ -61,6 +61,35 @@
 
     /* ---------- Cenu tabula ---------- */
     .prices-section { max-width: 40rem; margin: 0 auto; padding: clamp(2rem, 5vw, 3.5rem) 2rem 4rem; }
+    /* Datorā: cenas kreisajā, info logs labajā (hover uz pozīcijas → tās info) */
+    #client .prices-section {
+      max-width: 72rem; display: grid; column-gap: 2.25rem; align-items: start;
+      grid-template-columns: minmax(0, 40fr) minmax(0, 27fr);
+    }
+    #client .prices-title { grid-column: 1; grid-row: 1; }
+    #client-calc { grid-column: 1; grid-row: 2; }
+    #client .c-note { grid-column: 1; grid-row: 3; }
+    /* Info logs vismaz cenu kartītes augstumā ("Uzzināt vairāk" pie kartītes apakšas); garāks teksts — logs garāks, pārējais nelēkā */
+    .info-slot { grid-column: 2; grid-row: 2; align-self: stretch; contain: size; }
+    .info {
+      min-height: 100%;
+      background: #fff; border: 0.5px solid #E0CCA4; border-radius: 12px;
+      box-shadow: 0 4px 18px rgba(44, 36, 22, 0.07);
+      overflow: hidden; display: flex; flex-direction: column;
+    }
+    .info-media { aspect-ratio: 16 / 10; background: #FDF5E6; overflow: hidden; flex: 0 0 auto; }
+    .info-media img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .info-body { flex: 1 1 auto; display: flex; flex-direction: column; padding: 1.5rem 1.6rem 1.6rem; }
+    .info-title { font-family: 'Libre Baskerville', Georgia, serif; font-size: clamp(1.15rem, 1.8vw, 1.35rem); font-weight: 700; line-height: 1.3; color: #2C2416; }
+    .info-text { margin-top: 0.75rem; font-size: 1rem; line-height: 1.65; color: #6B5035; white-space: pre-line; }
+    .info-more {
+      margin-top: auto; padding-top: 1.5rem; align-self: flex-start;
+      display: inline-flex; align-items: center; gap: 0.4rem;
+      color: #B07320; font-size: 0.95rem; letter-spacing: 0.03em;
+      text-decoration: underline; text-underline-offset: 4px;
+    }
+    .info-more:hover { color: #9A6418; }
+    .info-more svg { width: 0.85rem; height: 0.85rem; }
     .prices-title {
       font-family: 'Libre Baskerville', Georgia, serif;
       font-size: clamp(1.6rem, 3vw, 2rem); font-weight: 700; line-height: 1.2;
@@ -107,20 +136,6 @@
     .price .old { color: #A8916E; text-decoration: line-through; margin-right: 0.5rem; font-size: 0.9rem; }
     .row.on .price .now { color: #B07320; font-weight: 700; }
     .calc-empty { padding: 1.4rem; color: #A8916E; font-size: 0.95rem; }
-    /* Bultiņas uz lapām (/dj/, /lights/, /fire/, /arfa/) — datorā ārpus tabulas pa labi */
-    .calc-root { position: relative; }
-    .go-layer { position: absolute; top: 0; left: 100%; width: 3rem; height: 100%; pointer-events: none; }
-    .go {
-      position: absolute; left: 0.75rem; transform: translateY(-50%);
-      width: 2.1rem; height: 2.1rem; border-radius: 8px; display: flex; align-items: center; justify-content: center;
-      background: #FDF5E6; border: 0.5px solid #E0CCA4; color: #B07320;
-      box-shadow: 0 1px 4px rgba(44, 36, 22, 0.07);
-      pointer-events: auto; transition: background 0.15s, color 0.15s, border-color 0.15s;
-    }
-    .go:hover { background: #B07320; border-color: #B07320; color: #fff; }
-    .go svg { width: 0.95rem; height: 0.95rem; }
-    .go-in { display: none; }
-    .go-empty { visibility: hidden; }
     .relogin { position: fixed; inset: 0; z-index: 50; background: rgba(44,36,22,0.45); display: flex; align-items: center; justify-content: center; padding: 1.5rem; }
     .relogin[hidden] { display: none; }
     .relogin .card { max-width: 24rem; width: 100%; }
@@ -242,6 +257,11 @@
     .ed-rule input[type=checkbox] { accent-color: #B07320; width: 1rem; height: 1rem; cursor: pointer; }
     .ed-rules select { padding: 0.4rem 0.6rem; border: 0.5px solid #E0CCA4; border-radius: 6px; background: #fff; font-size: 0.85rem; max-width: 13rem; }
     .ed-rules select:focus { outline: none; border-color: #B07320; }
+    .ed-info { margin-top: 0.65rem; display: flex; flex-direction: column; gap: 0.5rem; }
+    .ed-info textarea.field { resize: vertical; font-family: inherit; font-size: 0.88rem; line-height: 1.5; padding: 0.55rem 0.75rem; }
+    .ed-info-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0.5rem; }
+    .ed-info-f { display: flex; flex-direction: column; gap: 0.25rem; font-size: 0.78rem; color: #7A5C38; }
+    .ed-info-f .field { padding: 0.45rem 0.65rem; font-size: 0.85rem; }
     /* Variāciju karte: rindā pozīcija, kolonnā — kas atķeksēts pirms tās; šūnā cena */
     .map-block { margin-top: 2.5rem; }
     .map-note { font-size: 0.85rem; color: #7A5C38; line-height: 1.6; margin-bottom: 0.9rem; }
@@ -283,8 +303,9 @@
       .a-preview { position: static; }
     }
     @media (max-width: 768px) {
-      /* Telefonā bultiņu nav (lietotāja lēmums 2026-12-11) */
-      .go-layer { display: none; }
+      /* Telefonā tikai cenas, bez info loga */
+      #client .prices-section { display: block; }
+      .info-slot { display: none; }
       /* Telefonā pa labi vietas nav — "Došu ziņu 😉" pa kreisi no pogas, poga paliek vietā */
       .c-note-done { left: auto; right: 100%; margin-left: 0; margin-right: 1rem; }
       /* iPhone pietuvina lapu, ja ievades lauka burti < 16px (ar zoom 0.9) — tāpēc telefonā lielāki */
@@ -332,6 +353,16 @@
     <div class="prices-section">
       <h1 class="prices-title">Cenas</h1>
       <div id="client-calc"></div>
+      <div class="info-slot">
+        <aside class="info" id="info" hidden>
+          <div class="info-media" id="info-media"><img id="info-img" alt="" /></div>
+          <div class="info-body">
+            <h2 class="info-title" id="info-title"></h2>
+            <p class="info-text" id="info-text"></p>
+            <a class="info-more" id="info-more" target="_blank" rel="noopener">Uzzināt vairāk</a>
+          </div>
+        </aside>
+      </div>
       <div class="c-note">
         <label class="c-note-label" for="c-note">Vai vēlaties ko jautāt vai noprecizēt?</label>
         <textarea class="field" id="c-note" rows="5"></textarea>
@@ -547,18 +578,39 @@
       return { dj: '/dj/', sg: '/lights/', fire: '/fire/', arfa: '/arfa/' }[it.id] || '';
     }
     const GO_SVG = '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4h9v9"/><path d="M16 4 5 15"/></svg>';
-    function goLink(href, cls) {
-      const a = el('a', cls);
-      a.href = href; a.target = '_blank'; a.rel = 'noopener';
-      a.title = 'Atvērt ' + href; a.setAttribute('aria-label', 'Atvērt ' + href);
-      a.innerHTML = GO_SVG;
-      a.addEventListener('click', e => e.stopPropagation());
-      return a;
+    // Info logs (Admin → katrai pozīcijai): info teksts, bilde, "Uzzināt vairāk" saite.
+    // Vecajos datos saites nav — tad pēc nosaukuma (pageFor). Tukša saite = bez "Uzzināt vairāk".
+    const linkOfItem = it => typeof it.link === 'string' ? it.link : pageFor(it);
+    // Saitei tikai ceļš lapā (/dj/) vai http(s) adrese.
+    const safeHref = s => { s = (s || '').trim(); return /^(\/|https?:\/\/)/i.test(s) ? s : (/^[\w-]+(\.[\w-]+)+(\/|$)/.test(s) ? 'https://' + s : ''); };
+    // Bildes no /images/ (Admin izvēlas sarakstā).
+    const IMAGES = ['hero', 'about', 'ddj1', 'ddj2', 'm-ddj1.1', 'm-ddj1.2',
+      ...Array.from({ length: 15 }, (_, i) => 'dj' + (i + 1)),
+      'fire1', 'fire2', 'fire3', 'bigfire1', ...Array.from({ length: 6 }, (_, i) => 'fs' + (i + 1)),
+      'harp1', 'harp2', ...Array.from({ length: 8 }, (_, i) => 'arfa' + (i + 1)),
+      'lights1', 'lights2', 'lights3', 'piano1', 'piano2', 'characters1', 'characters2',
+      'eyes1', 'eyes2', 'paint1', 'paint2', ...Array.from({ length: 14 }, (_, i) => 'rozes' + (i + 1)), 'rider1'
+    ].map(n => n + '.jpg');
+    const imgSrc = name => IMAGES.includes(name) ? '/images/' + name : '';
+
+    function showInfo(it) {
+      const box = $('info');
+      if (!it) { box.hidden = true; return; }
+      const src = imgSrc(it.img);
+      $('info-media').hidden = !src;
+      if (src) $('info-img').src = src;
+      $('info-title').textContent = it.name || '';
+      $('info-text').textContent = it.info || '';
+      $('info-text').hidden = !it.info;
+      const href = safeHref(linkOfItem(it));
+      const a = $('info-more');
+      a.hidden = !href;
+      if (href) { a.href = href; a.innerHTML = 'Uzzināt vairāk ' + GO_SVG; }
+      box.hidden = false;
     }
 
     function makeCalc(root, opts = {}) {
       root.innerHTML = '';
-      root.classList.add('calc-root');
       const card = el('div', 'price-card');
       const wrap = el('div');
       const total = el('div', 'total');
@@ -566,13 +618,8 @@
       total.append(el('span', 'total-label', 'Kopā'), sum);
       card.append(wrap, total);
       root.appendChild(card);
-      const layer = el('div', 'go-layer');
-      if (opts.links) root.appendChild(layer);
-      const goList = [];
-      function placeLinks() {
-        for (const [row, a] of goList) a.style.top = (card.offsetTop + row.offsetTop + row.offsetHeight / 2) + 'px';
-      }
-      if (opts.links && 'ResizeObserver' in window) new ResizeObserver(placeLinks).observe(card);
+      let shown = null;
+      const hover = it => { if (opts.onHover && it !== shown) { shown = it; opts.onHover(it); } };
 
       let items = [];
       const rows = new Map();
@@ -620,7 +667,6 @@
         if (reset) order.length = 0;
         wrap.innerHTML = '';
         items = []; rows.clear();
-        layer.replaceChildren(); goList.length = 0;
         for (const g of cfg.groups || []) {
           if (!g.items || !g.items.length) continue;
           const box = el('div', 'group');
@@ -630,17 +676,8 @@
             const row = el('label', 'row');
             row.innerHTML = '<input type="checkbox" /><span class="box"></span><span class="name"></span><span class="price"><span class="old"></span><span class="now"></span></span>';
             row.querySelector('.name').textContent = it.name;
-            const href = opts.links ? pageFor(it) : '';
-            if (opts.links && !href) {           // telefonā cenas paliek vienā līnijā
-              row.classList.add('has-go');
-              const sp = el('span', 'go go-in go-empty'); row.appendChild(sp);
-            }
-            if (href) {
-              row.classList.add('has-go');
-              row.appendChild(goLink(href, 'go go-in'));
-              const a = goLink(href, 'go');
-              layer.appendChild(a); goList.push([row, a]);
-            }
+            row.addEventListener('mouseenter', () => hover(it));
+            row.addEventListener('focusin', () => hover(it));
             const cb = row.querySelector('input');
             cb.addEventListener('change', () => { cb.checked ? order.push(it.id) : untick(it.id); update(); if (opts.onChange) opts.onChange(); });
             rows.set(it.id, row);
@@ -651,7 +688,8 @@
         for (const id of [...order]) if (!rows.has(id)) untick(id);
         if (!items.length) wrap.appendChild(el('div', 'calc-empty', '—'));
         update();
-        placeLinks();
+        // Info logā paliek pēdējā pozīcija ar peli (Admin izmaiņas — uzreiz); sākumā — pirmā.
+        if (opts.onHover) { const keep = shown && items.find(i => i.id === shown.id); shown = null; hover(keep || items[0] || null); }
       }
       // Atķeksētās pozīcijas (secībā) ar to cenu un kopsummu — saglabāšanai klienta versijā.
       function getSel() {
@@ -667,7 +705,7 @@
       return { set, getSel, setOrder };
     }
 
-    const clientCalc = makeCalc($('client-calc'), { links: true, onChange: () => noteChanged() });
+    const clientCalc = makeCalc($('client-calc'), { onHover: showInfo, onChange: () => noteChanged() });
     const previewCalc = makeCalc($('preview-calc'));
 
     // ---------- Ieeja ----------
@@ -1140,7 +1178,8 @@
           items: (g.items || []).map(it => ({
             id: it.id, name: it.name || '', price: Number(it.price) || 0,
             off: Object.fromEntries(Object.entries(offOf(it)).filter(([k, v]) => k !== it.id && typeof v === 'number' && v >= 0)),
-            withOther: withOtherOf(it)
+            withOther: withOtherOf(it),
+            info: it.info || '', img: imgSrc(it.img) ? it.img : '', link: linkOfItem(it)
           }))
         }))
       };
@@ -1294,13 +1333,34 @@
           rules.append(r2);
           row.appendChild(rules);
 
+          // Info logs klientam (hover uz pozīcijas): teksts, bilde, "Uzzināt vairāk" saite.
+          const info = el('div', 'ed-info');
+          const txt = el('textarea', 'field');
+          txt.rows = 3; txt.placeholder = 'Info';
+          txt.value = it.info || '';
+          txt.addEventListener('input', () => { it.info = txt.value; save(); });
+          const opts2 = el('div', 'ed-info-row');
+          const img = el('select', 'field');
+          img.title = 'Bilde info logā';
+          img.append(new Option('Bez bildes', ''), ...IMAGES.map(n => new Option(n, n)));
+          img.value = it.img || '';
+          img.addEventListener('change', () => { it.img = img.value; save(); });
+          const lnk = el('input', 'field');
+          lnk.placeholder = 'piem. /dj/'; lnk.title = '"Uzzināt vairāk" saite (tukšs — bez saites)';
+          lnk.value = linkOfItem(it);
+          lnk.addEventListener('input', () => { it.link = lnk.value.trim(); save(); });
+          const lab = (t, f) => { const l = el('label', 'ed-info-f'); l.append(el('span', '', t), f); return l; };
+          opts2.append(lab('Bilde', img), lab('Uzzināt vairāk', lnk));
+          info.append(txt, opts2);
+          row.appendChild(info);
+
           box.appendChild(row);
         });
 
         const add = el('button', 'add-link', '+ Rinda');
         add.type = 'button';
         add.addEventListener('click', () => {
-          g.items.push({ id: uid(), name: '', price: 0, off: {} });
+          g.items.push({ id: uid(), name: '', price: 0, off: {}, link: '' });
           renderEditor(); save(true);
           const names = $('editor').querySelectorAll('.ed-group')[gi].querySelectorAll('.f-name');
           names[names.length - 1]?.focus();
@@ -1371,7 +1431,7 @@
     }
 
     $('add-group').addEventListener('click', () => {
-      cfg.groups.push({ id: uid(), title: '', items: [{ id: uid(), name: '', price: 0, off: {} }] });
+      cfg.groups.push({ id: uid(), title: '', items: [{ id: uid(), name: '', price: 0, off: {}, link: '' }] });
       renderEditor(); save(true);
     });
   </script>
