@@ -88,8 +88,9 @@
     .info-pic { aspect-ratio: 16 / 10; overflow: hidden; }
     .info-pic img, .info-pic video { width: 100%; height: 100%; object-fit: cover; display: block; }
     /* Divas bildes blakus kā pirmās lapas kartītē: katra 374 : 300, starp tām 4px */
-    .info-media.two { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; background: #FFFBF5; }
-    .info-media.two .info-pic { aspect-ratio: 374 / 300; }
+    /* Visiem piedāvājumiem viena izmēra bilde/video daļa (16:10) — arī divu bilžu kartītēm. */
+    .info-media.two { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; background: #FFFBF5; aspect-ratio: 16 / 10; }
+    .info-media.two .info-pic { aspect-ratio: auto; height: 100%; min-height: 0; }
     .info-body { flex: 1 1 auto; display: flex; flex-direction: column; padding: 1.5rem 1.6rem 1.6rem; }
     .info-title { font-family: 'Libre Baskerville', Georgia, serif; font-size: clamp(1.15rem, 1.8vw, 1.35rem); font-weight: 700; line-height: 1.3; color: #2C2416; }
     .info-text { margin-top: 0.75rem; font-size: 1rem; line-height: 1.65; color: #6B5035; white-space: pre-line; }
@@ -631,6 +632,10 @@
         { f: 'fire1.jpg' },
         { f: 'fire3.jpg', pos: '65% center' }
       ] },
+      // Arfa: tikai pirmās lapas kartītes labā bilde (arfa + saksofons), viena 16:10 rāmī (lietotāja izvēle 2026-12-13).
+      'arfa-sax': { label: 'Arfa ar saksofonu (kartītes labā bilde)', pics: [
+        { f: 'harp1.jpg', pos: 'center 55%', tf: 'scale(1.15)', origin: '72% 55%', filter: 'saturate(0.92) sepia(0.08)' }
+      ] },
       'card-arfa': { label: 'Arfas kartīte (2 bildes, pirmā lapa)', pics: [
         { f: 'arfa3.jpg', pos: 'center 75%', filter: 'brightness(1.12) contrast(0.98) saturate(1.1)' },
         { f: 'harp1.jpg', pos: '100% center', tf: 'scale(1.33)', origin: '85% 46%', filter: 'saturate(0.92) sepia(0.08)' }
@@ -649,7 +654,7 @@
     function cardImg(it) {
       const n = (it.name || '').toLowerCase();
       if (n.includes('uguns') || n.includes('fire')) return 'fire-video';   // /fire/ video (lietotāja izvēle 2026-12-13)
-      if (n.includes('arf') || n.includes('harp')) return 'card-arfa';
+      if (n.includes('arf') || n.includes('harp')) return 'arfa-sax';
       if (n.includes('skaņ') || n.includes('skan') || n.includes('gaism') || n.includes('light')) return 'sl-video';   // /lights/ video (lietotāja izvēle 2026-12-13)
       if (n.includes('dj')) return 'ddj1.jpg';
       if (n.includes('ceremonij') || n.includes('saks') || n.includes('sax')) return 'sax.ceremonija.jpg';   // lietotāja bilde 2026-12-13
@@ -657,7 +662,7 @@
       if (n.includes('roze') || n.includes('rose')) return 'characters1.jpg';
       if (n.includes('acis') || n.includes('eyes')) return 'eyes1.jpg';
       if (n.includes('glezn') || n.includes('paint')) return 'paint1.jpg';
-      return { dj: 'ddj1.jpg', cer: 'sax.ceremonija.jpg', sg: 'sl-video', fire: 'fire-video', arfa: 'card-arfa' }[it.id] || '';
+      return { dj: 'ddj1.jpg', cer: 'sax.ceremonija.jpg', sg: 'sl-video', fire: 'fire-video', arfa: 'arfa-sax' }[it.id] || '';
     }
     const imgOf = it => it.img === 'none' ? '' : validImg(it.img) ? it.img : cardImg(it);
 
