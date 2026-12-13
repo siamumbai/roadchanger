@@ -86,7 +86,7 @@
     }
     .info-media { flex: 0 0 auto; background: #FDF5E6; }
     .info-pic { aspect-ratio: 16 / 10; overflow: hidden; }
-    .info-pic img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .info-pic img, .info-pic video { width: 100%; height: 100%; object-fit: cover; display: block; }
     /* Divas bildes blakus kā pirmās lapas kartītē: katra 374 : 300, starp tām 4px */
     .info-media.two { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; background: #FFFBF5; }
     .info-media.two .info-pic { aspect-ratio: 374 / 300; }
@@ -610,6 +610,8 @@
     ].map(n => n + '.jpg');
     // "Need Sound and Lights?" pirmajā lapā ir video — tā kadrs no bunny.net (thumbnail.jpg tur ir 404, thumbnail_1.jpg strādā).
     const SL_POSTER = 'https://vz-7bf5e195-7d3.b-cdn.net/6dbc668d-3945-4cb1-b3d3-299a46fc062c/thumbnail_1.jpg';
+    // Tas pats video, kas /lights/ lapā (un pirmajā lapā).
+    const SL_VIDEO = 'https://vz-7bf5e195-7d3.b-cdn.net/6dbc668d-3945-4cb1-b3d3-299a46fc062c/play_720p.mp4';
     // Kadrējums kā pirmās lapas kartītēs.
     const IMG_POS = { 'ddj1.jpg': '40% 35%', 'ddj2.jpg': 'center 20%', 'arfa3.jpg': 'center 75%', 'sax.ceremonija.jpg': 'center 30%' };
     // Divu bilžu kartītes — tieši kā pirmajā lapā (katra bilde 374 : 300, starp tām 4px; tas pats kadrējums un filtri).
@@ -622,7 +624,7 @@
         { f: 'arfa3.jpg', pos: 'center 75%', filter: 'brightness(1.12) contrast(0.98) saturate(1.1)' },
         { f: 'harp1.jpg', pos: '100% center', tf: 'scale(1.33)', origin: '85% 46%', filter: 'saturate(0.92) sepia(0.08)' }
       ] },
-      'sl-video': { label: 'Sound and Lights video (pirmā lapa)', pics: [{ url: SL_POSTER }] }
+      'sl-video': { label: 'Sound and Lights video (/lights/)', pics: [{ video: SL_VIDEO, url: SL_POSTER }] }
     };
     const validImg = k => k in PRESETS || IMAGES.includes(k);
     const picsOf = k => PRESETS[k] ? PRESETS[k].pics : IMAGES.includes(k) ? [{ f: k, pos: IMG_POS[k] }] : [];
@@ -632,14 +634,14 @@
       const n = (it.name || '').toLowerCase();
       if (n.includes('uguns') || n.includes('fire')) return 'card-fire';
       if (n.includes('arf') || n.includes('harp')) return 'card-arfa';
-      if (n.includes('skaņ') || n.includes('skan') || n.includes('gaism') || n.includes('light')) return 'lights2.jpg';   // lietotāja izvēle 2026-12-13
+      if (n.includes('skaņ') || n.includes('skan') || n.includes('gaism') || n.includes('light')) return 'sl-video';   // /lights/ video (lietotāja izvēle 2026-12-13)
       if (n.includes('dj')) return 'ddj1.jpg';
       if (n.includes('ceremonij') || n.includes('saks') || n.includes('sax')) return 'sax.ceremonija.jpg';   // lietotāja bilde 2026-12-13
       if (n.includes('piano') || n.includes('klavier')) return 'piano1.jpg';
       if (n.includes('roze') || n.includes('rose')) return 'characters1.jpg';
       if (n.includes('acis') || n.includes('eyes')) return 'eyes1.jpg';
       if (n.includes('glezn') || n.includes('paint')) return 'paint1.jpg';
-      return { dj: 'ddj1.jpg', cer: 'sax.ceremonija.jpg', sg: 'lights2.jpg', fire: 'card-fire', arfa: 'card-arfa' }[it.id] || '';
+      return { dj: 'ddj1.jpg', cer: 'sax.ceremonija.jpg', sg: 'sl-video', fire: 'card-fire', arfa: 'card-arfa' }[it.id] || '';
     }
     const imgOf = it => it.img === 'none' ? '' : validImg(it.img) ? it.img : cardImg(it);
 
@@ -652,8 +654,19 @@
       if (media.dataset.key !== key) {
         media.dataset.key = key;
         media.classList.toggle('two', pics.length > 1);
+        const phone = matchMedia('(max-width: 768px)').matches;   // telefonā info loga nav — video nelādē
         media.replaceChildren(...pics.map(p => {
-          const cell = el('div', 'info-pic'), im = el('img');
+          const cell = el('div', 'info-pic');
+          if (p.video && !phone) {
+            const v = el('video');
+            v.muted = true; v.defaultMuted = true; v.loop = true; v.autoplay = true; v.playsInline = true;
+            v.setAttribute('muted', ''); v.setAttribute('playsinline', '');
+            v.poster = p.url; v.src = p.video;
+            cell.append(v);
+            const pr = v.play(); if (pr && pr.catch) pr.catch(() => {});
+            return cell;
+          }
+          const im = el('img');
           im.alt = ''; im.src = picUrl(p);
           if (p.pos) im.style.objectPosition = p.pos;
           if (p.filter) im.style.filter = p.filter;
@@ -684,7 +697,11 @@
       root.appendChild(card);
       let shown = null;
       // user = īsts hover/fokuss (parāda info logu); bez tā — tikai atjauno saturu.
-      const hover = (it, user) => { if (opts.onHover && (user || it !== shown)) { shown = it; opts.onHover(it, user); } };
+      const hover = (it, user) => {
+        if (!opts.onHover) return;
+        if (user && opts.canReveal && !opts.canReveal()) user = false;
+        if (it !== shown || (user && opts.needsReveal && opts.needsReveal())) { shown = it; opts.onHover(it, user); }
+      };
 
       let items = [];
       const rows = new Map();
@@ -742,6 +759,7 @@
             row.innerHTML = '<input type="checkbox" /><span class="box"></span><span class="name"></span><span class="price"><span class="old"></span><span class="now"></span></span>';
             row.querySelector('.name').textContent = it.name;
             row.addEventListener('mouseenter', () => hover(it, true));
+            row.addEventListener('mousemove', () => hover(it, true));
             row.addEventListener('focusin', () => hover(it, true));
             const cb = row.querySelector('input');
             cb.addEventListener('change', () => { cb.checked ? order.push(it.id) : untick(it.id); update(); if (opts.onChange) opts.onChange(); });
@@ -774,7 +792,18 @@
       return { set, getSel, setOrder };
     }
 
-    const clientCalc = makeCalc($('client-calc'), { onHover: showInfo, onChange: () => noteChanged() });
+    // Info logs parādās tikai pēc ĪSTAS peles kustības (vai klikšķa / Tab). Pēc paroles ievades kursors paliek
+    // turpat, kur bija poga "Ieiet" — tur nu ir kāda cenu rinda, un pārlūks pats izsauc mouseenter bez kustības.
+    let ptrXY = null, ptrMoved = false;
+    addEventListener('mousemove', e => { const xy = e.screenX + ',' + e.screenY; if (ptrXY !== null && xy !== ptrXY) ptrMoved = true; ptrXY = xy; }, true);
+    addEventListener('pointerdown', () => { ptrMoved = true; }, true);
+    addEventListener('keydown', e => { if (e.key === 'Tab') ptrMoved = true; }, true);
+    // Pozīcija paliek (kur nospiests "Ieiet") — tad pirmā īstā kustība uzreiz skaitās.
+    const resetPtr = () => { ptrMoved = false; };
+    const clientCalc = makeCalc($('client-calc'), {
+      onHover: showInfo, onChange: () => noteChanged(),
+      canReveal: () => ptrMoved, needsReveal: () => !$('info').classList.contains('in')
+    });
     const previewCalc = makeCalc($('preview-calc'));
 
     // ---------- Ieeja ----------
@@ -794,7 +823,7 @@
         let first = true;
         clientUnsub = onSnapshot(doc(db, 'bkOffers', h), snap => {
           clientCalc.set(snap.exists() ? snap.data() : { groups: [] }, first);
-          if (first) { first = false; loadClientNote(h).finally(() => { show('client'); resolve(); }); }
+          if (first) { first = false; loadClientNote(h).finally(() => { resetPtr(); show('client'); resolve(); }); }
         }, err => { if (first) reject(err); else console.error(err); });
       });
     }
