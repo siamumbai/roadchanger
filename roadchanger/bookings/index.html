@@ -276,7 +276,7 @@
     .ed-info-f .field { padding: 0.45rem 0.65rem; font-size: 0.85rem; }
     .ed-info-btn { flex: 0 0 auto; }
     .ed-info-btn.on { background: #B07320; border-color: #B07320; color: #fff; }
-    .ed-info-tools { justify-content: flex-end; }
+    .ed-info-tools { margin-left: auto; margin-block: -0.35rem; }
     /* Variāciju karte: rindā pozīcija, kolonnā — kas atķeksēts pirms tās; šūnā cena */
     .map-block { margin-top: 2.5rem; }
     .map-note { font-size: 0.85rem; color: #7A5C38; line-height: 1.6; margin-bottom: 0.9rem; }
@@ -1403,12 +1403,22 @@
           rules.append(r2);
           row.appendChild(rules);
 
+          // ↑ ↓ × — tieši zem pogas "Info", redzami tikai, kad info atvērts.
+          const tools = el('div', 'tools ed-info-tools');
+          tools.hidden = !open;
+          tools.append(
+            toolButton('↑', 'Uz augšu', () => { moveIn(g.items, ii, -1); renderEditor(); save(true); }, ii === 0),
+            toolButton('↓', 'Uz leju', () => { moveIn(g.items, ii, 1); renderEditor(); save(true); }, ii === g.items.length - 1),
+            delButton(() => { g.items.splice(ii, 1); openInfo.delete(it.id); dropRefs(new Set([it.id])); renderEditor(); save(true); })
+          );
+          rules.append(tools);
+
           // Info logs klientam (hover uz pozīcijas): teksts, bilde, "Uzzināt vairāk" saite.
           const info = el('div', 'ed-info');
           info.hidden = !open;
           infoBtn.addEventListener('click', () => {
             const now = info.hidden;
-            info.hidden = !now;
+            info.hidden = !now; tools.hidden = !now;
             infoBtn.classList.toggle('on', now);
             infoBtn.setAttribute('aria-expanded', now);
             now ? openInfo.add(it.id) : openInfo.delete(it.id);
@@ -1431,13 +1441,7 @@
           lnk.addEventListener('input', () => { it.link = lnk.value.trim(); save(); });
           const lab = (t, f) => { const l = el('label', 'ed-info-f'); l.append(el('span', '', t), f); return l; };
           opts2.append(lab('Bilde', img), lab('Uzzināt vairāk', lnk));
-          const tools = el('div', 'tools ed-info-tools');
-          tools.append(
-            toolButton('↑', 'Uz augšu', () => { moveIn(g.items, ii, -1); renderEditor(); save(true); }, ii === 0),
-            toolButton('↓', 'Uz leju', () => { moveIn(g.items, ii, 1); renderEditor(); save(true); }, ii === g.items.length - 1),
-            delButton(() => { g.items.splice(ii, 1); openInfo.delete(it.id); dropRefs(new Set([it.id])); renderEditor(); save(true); })
-          );
-          info.append(txt, opts2, tools);
+          info.append(txt, opts2);
           row.appendChild(info);
 
           box.appendChild(row);
