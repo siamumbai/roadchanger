@@ -163,6 +163,7 @@
     /* Klienta komentārs / jautājums */
     .c-note { margin-top: 2rem; }
     .c-note-label { display: block; font-family: 'Libre Baskerville', Georgia, serif; font-size: 1.15rem; margin-bottom: 0.75rem; color: #2C2416; }
+    .c-note-gap { margin-top: 1.75rem; }
     .c-note textarea.field { min-height: 8rem; resize: vertical; font-family: inherit; line-height: 1.5; }
     .c-note-foot { display: flex; justify-content: flex-end; align-items: center; gap: 1rem; margin-top: 1.25rem; }
     .c-note-foot .btn:disabled { opacity: 0.55; cursor: default; }
@@ -269,6 +270,14 @@
     .ed-rule input[type=checkbox] { accent-color: #B07320; width: 1rem; height: 1rem; cursor: pointer; }
     .ed-rules select { padding: 0.4rem 0.6rem; border: 0.5px solid #E0CCA4; border-radius: 6px; background: #fff; font-size: 0.85rem; max-width: 13rem; }
     .ed-rules select:focus { outline: none; border-color: #B07320; }
+    .ed-arch { display: flex; justify-content: flex-end; }
+    .ed-pick { margin-top: 0.6rem; border: 0.5px solid #E0CCA4; border-radius: 8px; background: #FFFBF5; padding: 0.35rem 0.85rem 0.75rem; }
+    .ed-pick-row { display: flex; align-items: center; gap: 0.6rem; padding: 0.45rem 0; border-bottom: 0.5px solid #EAD9B8; font-size: 0.9rem; }
+    .ed-pick-row label { flex: 1; display: flex; align-items: center; gap: 0.6rem; cursor: pointer; min-width: 0; }
+    .ed-pick-row label span:first-of-type { flex: 1; min-width: 0; }
+    .ed-pick-row .p-price { color: #6B5035; white-space: nowrap; }
+    .ed-pick-foot { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; padding-top: 0.75rem; }
+    .ed-pick-foot .add-link { padding: 0; }
     .ed-info { margin-top: 0.65rem; display: flex; flex-direction: column; gap: 0.5rem; }
     .ed-info textarea.field { resize: vertical; font-family: inherit; font-size: 0.88rem; line-height: 1.5; padding: 0.55rem 0.75rem; }
     .ed-info-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0.5rem; }
@@ -379,7 +388,9 @@
         </aside>
       </div>
       <div class="c-note">
-        <label class="c-note-label" for="c-note">Vai vēlaties ko jautāt vai noprecizēt?</label>
+        <label class="c-note-label" for="c-venue">Kāzu Vieta</label>
+        <input class="field" id="c-venue" autocomplete="off" />
+        <label class="c-note-label c-note-gap" for="c-note">Vai vēlaties ko jautāt vai noprecizēt?</label>
         <textarea class="field" id="c-note" rows="5"></textarea>
         <div class="c-call">
           <div class="c-call-q">
@@ -613,7 +624,7 @@
     // Tas pats video, kas /lights/ lapā (un pirmajā lapā).
     const SL_VIDEO = 'https://vz-7bf5e195-7d3.b-cdn.net/6dbc668d-3945-4cb1-b3d3-299a46fc062c/play_720p.mp4';
     // Kadrējums kā pirmās lapas kartītēs.
-    const IMG_POS = { 'ddj1.jpg': '40% 35%', 'ddj2.jpg': 'center 20%', 'arfa3.jpg': 'center 75%', 'sax.ceremonija.jpg': 'center 30%' };
+    const IMG_POS = { 'ddj1.jpg': '40% 35%', 'ddj2.jpg': 'center 20%', 'arfa3.jpg': 'center 75%', 'sax.ceremonija.jpg': 'center 48%' };
     // Divu bilžu kartītes — tieši kā pirmajā lapā (katra bilde 374 : 300, starp tām 4px; tas pats kadrējums un filtri).
     const PRESETS = {
       'card-fire': { label: 'Uguns šova kartīte (2 bildes, pirmā lapa)', pics: [
@@ -624,7 +635,12 @@
         { f: 'arfa3.jpg', pos: 'center 75%', filter: 'brightness(1.12) contrast(0.98) saturate(1.1)' },
         { f: 'harp1.jpg', pos: '100% center', tf: 'scale(1.33)', origin: '85% 46%', filter: 'saturate(0.92) sepia(0.08)' }
       ] },
-      'sl-video': { label: 'Sound and Lights video (/lights/)', pics: [{ video: SL_VIDEO, url: SL_POSTER }] }
+      'sl-video': { label: 'Sound and Lights video (/lights/)', pics: [{ video: SL_VIDEO, url: SL_POSTER }] },
+      // /fire/ lapas video (bunny.net iframe) — šeit tiešais MP4 tam pašam video.
+      'fire-video': { label: 'Uguns šova video (/fire/)', pics: [{
+        video: 'https://vz-7bf5e195-7d3.b-cdn.net/60214724-4266-4f45-949c-12ec60a8eadd/play_720p.mp4',
+        url: 'https://vz-7bf5e195-7d3.b-cdn.net/60214724-4266-4f45-949c-12ec60a8eadd/thumbnail_5dff390d.jpg'
+      }] }
     };
     const validImg = k => k in PRESETS || IMAGES.includes(k);
     const picsOf = k => PRESETS[k] ? PRESETS[k].pics : IMAGES.includes(k) ? [{ f: k, pos: IMG_POS[k] }] : [];
@@ -632,7 +648,7 @@
     // Pirmās lapas kartītes bilde pēc pozīcijas nosaukuma (vai sākuma id).
     function cardImg(it) {
       const n = (it.name || '').toLowerCase();
-      if (n.includes('uguns') || n.includes('fire')) return 'card-fire';
+      if (n.includes('uguns') || n.includes('fire')) return 'fire-video';   // /fire/ video (lietotāja izvēle 2026-12-13)
       if (n.includes('arf') || n.includes('harp')) return 'card-arfa';
       if (n.includes('skaņ') || n.includes('skan') || n.includes('gaism') || n.includes('light')) return 'sl-video';   // /lights/ video (lietotāja izvēle 2026-12-13)
       if (n.includes('dj')) return 'ddj1.jpg';
@@ -641,7 +657,7 @@
       if (n.includes('roze') || n.includes('rose')) return 'characters1.jpg';
       if (n.includes('acis') || n.includes('eyes')) return 'eyes1.jpg';
       if (n.includes('glezn') || n.includes('paint')) return 'paint1.jpg';
-      return { dj: 'ddj1.jpg', cer: 'sax.ceremonija.jpg', sg: 'sl-video', fire: 'card-fire', arfa: 'card-arfa' }[it.id] || '';
+      return { dj: 'ddj1.jpg', cer: 'sax.ceremonija.jpg', sg: 'sl-video', fire: 'fire-video', arfa: 'card-arfa' }[it.id] || '';
     }
     const imgOf = it => it.img === 'none' ? '' : validImg(it.img) ? it.img : cardImg(it);
 
@@ -841,10 +857,10 @@
     // Versijā: text, call ('ja' | 'ne' | ''), phone. Poga "Rezervēt" bāla, kamēr nav nekā jauna.
     let noteH = null, draftId = null, lastSaved = null, cNoteTimer = null, callAns = '';
     // + sel (atķeksētās pozīcijas ar cenu) un total — saglabāt var arī tikai ar ķeksi.
-    const noteState = () => ({ text: $('c-note').value, call: callAns, phone: callAns === 'ja' ? $('c-phone').value.trim() : '', ...clientCalc.getSel() });
+    const noteState = () => ({ text: $('c-note').value, venue: $('c-venue').value, call: callAns, phone: callAns === 'ja' ? $('c-phone').value.trim() : '', ...clientCalc.getSel() });
     const selKey = st => (st.sel || []).map(x => x.id + ':' + x.price).join(',');
-    const sameAsSaved = st => lastSaved && st.text === lastSaved.text && st.call === lastSaved.call && st.phone === lastSaved.phone && selKey(st) === selKey(lastSaved);
-    const isEmpty = st => !st.text.trim() && !st.call && !st.phone && !st.sel.length;
+    const sameAsSaved = st => lastSaved && st.text === lastSaved.text && st.venue === lastSaved.venue && st.call === lastSaved.call && st.phone === lastSaved.phone && selKey(st) === selKey(lastSaved);
+    const isEmpty = st => !st.text.trim() && !st.venue.trim() && !st.call && !st.phone && !st.sel.length;
     function cNoteState(t, err) { const e = $('c-note-state'); e.textContent = t; e.className = 'save-state' + (err ? ' err' : ''); }
     // Nav ko saglabāt: tas pats, kas saglabāts, vai tukšs, ja arī iepriekš nekā nebija.
     // Tukšu var saglabāt, ja iepriekš bija ķeksis/teksts — lai pirms sūtīšanas klientam viss būtu tīrs.
@@ -857,13 +873,14 @@
     }
     async function loadClientNote(h) {
       noteH = h; draftId = null; lastSaved = null;
-      $('c-note').value = ''; $('c-phone').value = ''; setCall(''); cNoteState('');
+      $('c-note').value = ''; $('c-venue').value = ''; $('c-phone').value = ''; setCall(''); cNoteState('');
       try {
         const vs = (await getDocs(notesCol(h))).docs.map(d => ({ id: d.id, ...d.data() }))
           .sort((a, b) => tsMs(b.at) - tsMs(a.at));
         const last = vs[0];
         if (last) {
           $('c-note').value = last.text || '';
+          $('c-venue').value = last.venue || '';
           $('c-phone').value = last.phone || '';
           setCall(last.call || '');
           if (Array.isArray(last.sel)) clientCalc.setOrder(last.sel.map(x => x.id));
@@ -898,6 +915,7 @@
     }
     $('c-note').addEventListener('input', noteChanged);
     $('c-phone').addEventListener('input', noteChanged);
+    $('c-venue').addEventListener('input', noteChanged);
     document.querySelectorAll('.yn [data-call]').forEach(b => b.addEventListener('click', () => {
       setCall(callAns === b.dataset.call ? '' : b.dataset.call);
       if (callAns === 'ja') $('c-phone').focus();
@@ -1084,6 +1102,7 @@
     });
 
     async function openAdmin() {
+      watchArchive();
       // Paraugs jauniem profiliem: vecās kopīgās cenas (ja ir), citādi sākuma cenas.
       try {
         const t = await getDoc(doc(db, 'bkConfig', 'main'));
@@ -1141,7 +1160,7 @@
       $('p-note').value = cur.note;
       $('save-state').textContent = '';
       renderProfileMeta();
-      openInfo.clear();
+      openInfo.clear(); pickOpen = null;
       renderEditor();
       previewCalc.set(cfg, true);
       $('p-del-zone').replaceChildren(delProfileButton());
@@ -1162,6 +1181,7 @@
           const c = el('div', 'note-v' + (v.saved ? '' : ' draft'));
           const when = v.at && v.at.toDate ? fmtDate(v.at.toDate()) : '';
           c.append(el('div', 'when', when + (v.saved ? '' : ' · nav nospiests "Rezervēt"')));
+          if (v.venue) c.append(el('div', 'call', 'Kāzu Vieta: ' + v.venue));
           if (v.text) c.append(el('div', 'txt', v.text));
           if (v.call) c.append(el('div', 'call', 'Vai vēlaties sazvanīties? ' + (v.call === 'ja' ? 'Jā' + (v.phone ? ' · ' + v.phone : '') : 'Nē')));
           if (Array.isArray(v.sel) && v.sel.length) {
@@ -1385,6 +1405,25 @@
       return w;
     }
     const openInfo = new Set();   // pozīcijas, kurām Admin atvērts "Info" (paliek atvērts arī pēc ↑ ↓)
+    // Arhīvs (2026-12-13): pozīcijas, kas saglabātas ar "Saglabāt arhīvā" — kopīgs visiem profiliem.
+    // bkArchive/{id} = { name, price, info, img, link, withOther, at }. "+ Rinda" vispirms rāda šo sarakstu.
+    let archive = [], archUnsub = null, pickOpen = null;
+    const normName = n => (n || '').trim().toLowerCase();
+    function watchArchive() {
+      if (archUnsub) return;
+      archUnsub = onSnapshot(collection(db, 'bkArchive'), s => {
+        archive = s.docs.map(d => ({ id: d.id, ...d.data() }))
+          .sort((a, b) => (a.name || '').localeCompare(b.name || '', 'lv'));
+        if (pickOpen !== null && !$('profile').hidden) renderEditor();
+      }, e => console.error(e));
+    }
+    async function saveToArchive(it) {
+      const same = archive.find(a => normName(a.name) === normName(it.name));
+      const data = { name: (it.name || '').trim(), price: Number(it.price) || 0, info: it.info || '',
+        img: it.img === 'none' || validImg(it.img) ? it.img : '', link: linkOfItem(it), withOther: withOtherOf(it), at: serverTimestamp() };
+      try { await setDoc(doc(db, 'bkArchive', same ? same.id : uid()), data); toast('Saglabāts arhīvā'); }
+      catch (e) { console.error(e); toast('Neizdevās saglabāt'); }
+    }
     function renderEditor() {
       const ed = $('editor');
       ed.innerHTML = '';
@@ -1479,21 +1518,65 @@
           lnk.addEventListener('input', () => { it.link = lnk.value.trim(); save(); });
           const lab = (t, f) => { const l = el('label', 'ed-info-f'); l.append(el('span', '', t), f); return l; };
           opts2.append(lab('Bilde', img), lab('Uzzināt vairāk', lnk));
-          info.append(txt, opts2);
+          const arch = el('div', 'ed-arch');
+          const archBtn = el('button', 'btn btn-line btn-sm', 'Saglabāt arhīvā');
+          archBtn.type = 'button';
+          archBtn.addEventListener('click', () => {
+            if (!(it.name || '').trim()) { name.focus(); return; }
+            saveToArchive(it);
+          });
+          arch.append(archBtn);
+          info.append(txt, opts2, arch);
           row.appendChild(info);
 
           box.appendChild(row);
         });
 
+        // "+ Rinda": vispirms saraksts ar arhīva pozīcijām (var pievienot arī tās, kas profilā jau ir),
+        // zem tā — jauna tukša rinda.
         const add = el('button', 'add-link', '+ Rinda');
         add.type = 'button';
-        add.addEventListener('click', () => {
-          g.items.push({ id: uid(), name: '', price: 0, off: {}, link: '' });
-          renderEditor(); save(true);
+        add.setAttribute('aria-expanded', pickOpen === g.id);
+        const focusLast = () => {
           const names = $('editor').querySelectorAll('.ed-group')[gi].querySelectorAll('.f-name');
           names[names.length - 1]?.focus();
-        });
+        };
+        add.addEventListener('click', () => { pickOpen = pickOpen === g.id ? null : g.id; renderEditor(); });
         box.appendChild(add);
+        if (pickOpen === g.id) {
+          const pick = el('div', 'ed-pick');
+          const ticked = new Set();
+          const addBtn = el('button', 'btn btn-sm', 'Pievienot');
+          addBtn.type = 'button'; addBtn.disabled = true;
+          for (const a of archive) {
+            const r = el('div', 'ed-pick-row');
+            const l = el('label');
+            const cb = document.createElement('input');
+            cb.type = 'checkbox';
+            cb.addEventListener('change', () => { cb.checked ? ticked.add(a.id) : ticked.delete(a.id); addBtn.disabled = !ticked.size; });
+            l.append(cb, el('span', '', a.name || '(bez nosaukuma)'), el('span', 'p-price', fmt(Number(a.price) || 0)));
+            r.append(l, delButton(() => deleteDoc(doc(db, 'bkArchive', a.id)).catch(e => console.error(e))));
+            pick.append(r);
+          }
+          addBtn.addEventListener('click', () => {
+            for (const a of archive) if (ticked.has(a.id)) g.items.push({
+              id: uid(), name: a.name || '', price: Number(a.price) || 0, off: {}, withOther: !!a.withOther,
+              info: a.info || '', img: a.img === 'none' || validImg(a.img) ? a.img : '', link: typeof a.link === 'string' ? a.link : ''
+            });
+            pickOpen = null; renderEditor(); save(true);
+          });
+          const fresh = el('button', 'add-link', '+ Jauna rinda');
+          fresh.type = 'button';
+          fresh.addEventListener('click', () => {
+            g.items.push({ id: uid(), name: '', price: 0, off: {}, link: '' });
+            pickOpen = null; renderEditor(); save(true); focusLast();
+          });
+          const foot = el('div', 'ed-pick-foot');
+          foot.append(fresh);
+          if (archive.length) foot.append(addBtn);
+          pick.append(foot);
+          box.appendChild(pick);
+        }
         ed.appendChild(box);
       });
       renderMap();
