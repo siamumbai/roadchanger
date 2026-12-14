@@ -93,6 +93,8 @@
     .info-media.two .info-pic { aspect-ratio: auto; height: 100%; min-height: 0; }
     .info-body { flex: 1 1 auto; display: flex; flex-direction: column; padding: 1.5rem 1.6rem 1.6rem; }
     .info-title { font-family: 'Libre Baskerville', Georgia, serif; font-size: clamp(1.15rem, 1.8vw, 1.35rem); font-weight: 700; line-height: 1.3; color: #2C2416; }
+    .info-dur { margin-top: 0.4rem; font-size: 1rem; line-height: 1.5; color: #6B5035; }
+    .info-dur strong { font-weight: 700; color: #2C2416; }
     .info-text { margin-top: 0.75rem; font-size: 1rem; line-height: 1.65; color: #6B5035; white-space: pre-line; }
     .info-more {
       margin-top: auto; padding-top: 1.5rem; align-self: flex-start;
@@ -307,6 +309,10 @@
     .ed-info-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0.5rem; }
     .ed-info-f { display: flex; flex-direction: column; gap: 0.25rem; font-size: 0.78rem; color: #7A5C38; }
     .ed-info-f .field { padding: 0.45rem 0.65rem; font-size: 0.85rem; }
+    .ed-dur { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.9rem; font-size: 0.85rem; color: #7A5C38; min-height: 2.1rem; }
+    .ed-dur-times { display: inline-flex; align-items: center; gap: 0.45rem; }
+    .ed-dur-times[hidden] { display: none; }
+    .ed-dur-times .field { width: 6.5rem; padding: 0.4rem 0.55rem; font-size: 0.85rem; }
     .ed-info-btn { flex: 0 0 auto; }
     .ed-info-btn.on { background: #B07320; border-color: #B07320; color: #fff; }
     .ed-info-tools { margin-left: auto; margin-block: -0.35rem; }
@@ -407,6 +413,7 @@
           <div class="info-media" id="info-media"></div>
           <div class="info-body">
             <h2 class="info-title" id="info-title"></h2>
+            <p class="info-dur" id="info-dur" hidden></p>
             <p class="info-text" id="info-text"></p>
             <a class="info-more" id="info-more" target="_blank" rel="noopener">Uzzināt vairāk</a>
           </div>
@@ -729,6 +736,11 @@
         }));
       }
       $('info-title').textContent = it.name || '';
+      // "Ilgums: no … līdz …" — tikai, ja Admin ieķeksēts un ievadīts vismaz viens laiks.
+      const durTxt = (it.durFrom ? ' no ' + it.durFrom : '') + (it.durTo ? ' līdz ' + it.durTo : '');
+      const durEl = $('info-dur');
+      durEl.hidden = !(it.durOn && durTxt);
+      durEl.replaceChildren(el('strong', '', 'Ilgums:'), durTxt);
       $('info-text').textContent = it.info || '';
       $('info-text').hidden = !it.info;
       const href = safeHref(linkOfItem(it));
@@ -1396,7 +1408,8 @@
             id: it.id, name: it.name || '', price: Number(it.price) || 0,
             off: Object.fromEntries(Object.entries(offOf(it)).filter(([k, v]) => k !== it.id && typeof v === 'number' && v >= 0)),
             withOther: withOtherOf(it),
-            info: it.info || '', img: it.img === 'none' || validImg(it.img) ? it.img : '', link: linkOfItem(it)
+            info: it.info || '', img: it.img === 'none' || validImg(it.img) ? it.img : '', link: linkOfItem(it),
+            durOn: !!it.durOn, durFrom: it.durFrom || '', durTo: it.durTo || ''
           }))
         }))
       };
@@ -1509,7 +1522,8 @@
     async function saveToArchive(it) {
       const same = archive.find(a => normName(a.name) === normName(it.name));
       const data = { name: (it.name || '').trim(), price: Number(it.price) || 0, info: it.info || '',
-        img: it.img === 'none' || validImg(it.img) ? it.img : '', link: linkOfItem(it), withOther: withOtherOf(it), at: serverTimestamp() };
+        img: it.img === 'none' || validImg(it.img) ? it.img : '', link: linkOfItem(it), withOther: withOtherOf(it),
+        durOn: !!it.durOn, durFrom: it.durFrom || '', durTo: it.durTo || '', at: serverTimestamp() };
       try { await setDoc(doc(db, 'bkArchive', same ? same.id : uid()), data); toast('Saglabāts arhīvā'); }
       catch (e) { console.error(e); toast('Neizdevās saglabāt'); }
     }
@@ -1590,6 +1604,23 @@
             now ? openInfo.add(it.id) : openInfo.delete(it.id);
             if (now) txt.focus();
           });
+          // Ilgums: ar ķeksi ieslēdz rindu "Ilgums: no … līdz …" info kartītē zem nosaukuma (lietotāja lēmums 2026-12-14).
+          const dur = el('div', 'ed-dur');
+          const durL = el('label', 'ed-rule');
+          const durCb = document.createElement('input');
+          durCb.type = 'checkbox'; durCb.checked = !!it.durOn;
+          durL.append(durCb, 'Ilgums:');
+          const durT = el('span', 'ed-dur-times');
+          const timeField = (v, set) => {
+            const f = el('input', 'field');
+            f.type = 'time'; f.value = v || '';
+            f.addEventListener('input', () => { set(f.value); save(); });
+            return f;
+          };
+          durT.append('no', timeField(it.durFrom, v => { it.durFrom = v; }), 'līdz', timeField(it.durTo, v => { it.durTo = v; }));
+          durT.hidden = !durCb.checked;
+          durCb.addEventListener('change', () => { it.durOn = durCb.checked; durT.hidden = !durCb.checked; save(); });
+          dur.append(durL, durT);
           const txt = el('textarea', 'field');
           txt.rows = 3; txt.placeholder = 'Info';
           txt.value = it.info || '';
@@ -1615,7 +1646,7 @@
             saveToArchive(it);
           });
           arch.append(archBtn);
-          info.append(txt, opts2, arch);
+          info.append(dur, txt, opts2, arch);
           row.appendChild(info);
 
           box.appendChild(row);
@@ -1650,7 +1681,8 @@
           addBtn.addEventListener('click', () => {
             for (const a of archive) if (ticked.has(a.id)) g.items.push({
               id: uid(), name: a.name || '', price: Number(a.price) || 0, off: {}, withOther: !!a.withOther,
-              info: a.info || '', img: a.img === 'none' || validImg(a.img) ? a.img : '', link: typeof a.link === 'string' ? a.link : ''
+              info: a.info || '', img: a.img === 'none' || validImg(a.img) ? a.img : '', link: typeof a.link === 'string' ? a.link : '',
+              durOn: !!a.durOn, durFrom: a.durFrom || '', durTo: a.durTo || ''
             });
             pickOpen = null; renderEditor(); save(true);
           });
