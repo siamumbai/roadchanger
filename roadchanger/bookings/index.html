@@ -105,7 +105,6 @@
       border: 1px solid #E0CCA4; border-radius: 8px; background: #FEF9F2;
       font-size: 1rem; line-height: 1.5; color: #6B5035; white-space: nowrap;
     }
-    .info-dur strong { font-weight: 700; color: #2C2416; }
     .info-more {
       display: inline-flex; align-items: center; gap: 0.4rem;
       color: #B07320; font-size: 0.95rem; letter-spacing: 0.03em;
@@ -747,11 +746,13 @@
         }));
       }
       $('info-title').textContent = it.name || '';
-      // "Ilgums: no … līdz …" — tikai, ja Admin ieķeksēts un ievadīts vismaz viens laiks.
-      const durTxt = (it.durFrom ? ' no ' + it.durFrom : '') + (it.durTo ? ' līdz ' + it.durTo : '');
+      // "Ilgums: 18.00 līdz 01.00" (bez "no", laiks ar punktu, bez izcēluma — lietotāja lēmums 2026-12-14)
+      // — tikai, ja Admin ieķeksēts un ievadīts vismaz viens laiks.
+      const hm = t => (t || '').replace(':', '.');
+      const durTxt = [hm(it.durFrom), it.durTo ? 'līdz ' + hm(it.durTo) : ''].filter(Boolean).join(' ');
       const durEl = $('info-dur');
       durEl.hidden = !(it.durOn && durTxt);
-      durEl.replaceChildren(el('strong', '', 'Ilgums:'), durTxt);
+      durEl.textContent = 'Ilgums: ' + durTxt;
       $('info-text').textContent = it.info || '';
       $('info-text').hidden = !it.info;
       const href = safeHref(linkOfItem(it));
