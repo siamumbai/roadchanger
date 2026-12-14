@@ -93,7 +93,12 @@
     .info-media.two .info-pic { aspect-ratio: auto; height: 100%; min-height: 0; }
     .info-body { flex: 1 1 auto; display: flex; flex-direction: column; padding: 1.5rem 1.6rem 1.6rem; }
     .info-title { font-family: 'Libre Baskerville', Georgia, serif; font-size: clamp(1.15rem, 1.8vw, 1.35rem); font-weight: 700; line-height: 1.3; color: #2C2416; }
-    .info-dur { margin-top: 0.4rem; font-size: 1rem; line-height: 1.5; color: #6B5035; }
+    /* Ilgums — smalkā rāmītī (pēc satura platuma) */
+    .info-dur {
+      align-self: flex-start; margin-top: 0.75rem; padding: 0.4rem 0.85rem;
+      border: 1px solid #E0CCA4; border-radius: 8px; background: #FEF9F2;
+      font-size: 1rem; line-height: 1.5; color: #6B5035;
+    }
     .info-dur strong { font-weight: 700; color: #2C2416; }
     .info-text { margin-top: 0.75rem; font-size: 1rem; line-height: 1.65; color: #6B5035; white-space: pre-line; }
     .info-more {
