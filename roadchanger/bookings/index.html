@@ -169,7 +169,11 @@
     .c-facts { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; column-gap: 1rem; row-gap: 0.75rem; }
     .c-facts .c-note-label { margin: 0; cursor: pointer; }
     .c-date-wrap { position: relative; }
-    .c-date { display: block; text-align: left; line-height: normal; color: #2C2416; }
+    .c-date { display: block; text-align: left; line-height: normal; color: #2C2416; padding-right: 2.6rem; }
+    /* × pa labi laukā — noņem izvēlēto datumu (redzams tikai, kad datums ir) */
+    .c-date-x { position: absolute; top: 0; right: 0; width: 2.6rem; height: 100%; border-radius: 0 8px 8px 0; font-size: 1.3rem; line-height: 1; color: #A8916E; }
+    .c-date-x:hover { color: #A33A2A; }
+    .c-date-x[hidden] { display: none; }
     .cal { position: absolute; z-index: 20; top: calc(100% + 0.4rem); left: 0; width: 19rem; max-width: calc(100vw - 2rem);
       background: #fff; border: 0.5px solid #E0CCA4; border-radius: 12px; box-shadow: 0 8px 24px rgba(44,36,22,0.12); padding: 0.75rem; }
     .cal-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.5rem; }
@@ -415,6 +419,7 @@
           <label class="c-note-label" for="c-date">Kāzu datums:</label>
           <div class="c-date-wrap">
             <button class="field c-date" id="c-date" type="button" aria-haspopup="dialog" aria-expanded="false">&nbsp;</button>
+            <button class="c-date-x" id="c-date-x" type="button" aria-label="Noņemt datumu" hidden>×</button>
             <div class="cal" id="c-cal" role="dialog" hidden></div>
           </div>
         </div>
@@ -896,7 +901,7 @@
     const isoDay = (y, m, d) => `${y}-${p2(m + 1)}-${p2(d)}`;
     const fmtWed = iso => { const [y, m, d] = iso.split('-'); return `${d}.${m}.${y}`; };
     let dateVal = '', calY = 0, calM = 0;
-    function setDate(v) { dateVal = /^\d{4}-\d{2}-\d{2}$/.test(v || '') ? v : ''; $('c-date').textContent = dateVal ? fmtWed(dateVal) : '\u00a0'; }
+    function setDate(v) { dateVal = /^\d{4}-\d{2}-\d{2}$/.test(v || '') ? v : ''; $('c-date').textContent = dateVal ? fmtWed(dateVal) : '\u00a0'; $('c-date-x').hidden = !dateVal; }
     function renderCal() {
       const now = new Date(), today = isoDay(now.getFullYear(), now.getMonth(), now.getDate());
       const cal = $('c-cal'); cal.replaceChildren();
@@ -931,6 +936,7 @@
       $('c-date').setAttribute('aria-expanded', open);
     }
     $('c-date').addEventListener('click', () => openCal($('c-cal').hidden));
+    $('c-date-x').addEventListener('click', () => { setDate(''); openCal(false); noteChanged(); $('c-date').focus(); });
     // composedPath — mēneša bultas pārzīmē kalendāru, un klikšķa mērķis vairs nav lapā.
     document.addEventListener('click', e => {
       if ($('c-cal').hidden) return;
