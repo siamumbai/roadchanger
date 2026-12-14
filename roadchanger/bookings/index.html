@@ -321,6 +321,7 @@
     .ed-dur-times { display: inline-flex; align-items: center; gap: 0.45rem; }
     .ed-dur-times[hidden] { display: none; }
     .ed-dur-times .field { width: 6.5rem; padding: 0.4rem 0.55rem; font-size: 0.85rem; }
+    .ed-dur-times .ed-dur-text { margin-left: 0.45rem; }
     .ed-info-btn { flex: 0 0 auto; }
     .ed-info-btn.on { background: #B07320; border-color: #B07320; color: #fff; }
     .ed-info-tools { margin-left: auto; margin-block: -0.35rem; }
@@ -749,7 +750,9 @@
       // "Ilgums: 18.00 līdz 01.00" (bez "no", laiks ar punktu, bez izcēluma — lietotāja lēmums 2026-12-14)
       // — tikai, ja Admin ieķeksēts un ievadīts vismaz viens laiks.
       const hm = t => (t || '').replace(':', '.');
-      const durTxt = [hm(it.durFrom), it.durTo ? 'līdz ' + hm(it.durTo) : ''].filter(Boolean).join(' ');
+      const durTimes = [hm(it.durFrom), it.durTo ? 'līdz ' + hm(it.durTo) : ''].filter(Boolean).join(' ');
+      // brīvs teksts (piem. "1h"); ja ir arī laiki — pēc komata
+      const durTxt = [durTimes, (it.durText || '').trim()].filter(Boolean).join(', ');
       const durEl = $('info-dur');
       durEl.hidden = !(it.durOn && durTxt);
       durEl.textContent = 'Ilgums: ' + durTxt;
@@ -1422,7 +1425,7 @@
             off: Object.fromEntries(Object.entries(offOf(it)).filter(([k, v]) => k !== it.id && typeof v === 'number' && v >= 0)),
             withOther: withOtherOf(it),
             info: it.info || '', img: it.img === 'none' || validImg(it.img) ? it.img : '', link: linkOfItem(it),
-            durOn: !!it.durOn, durFrom: it.durFrom || '', durTo: it.durTo || ''
+            durOn: !!it.durOn, durFrom: it.durFrom || '', durTo: it.durTo || '', durText: (it.durText || '').trim()
           }))
         }))
       };
@@ -1536,7 +1539,7 @@
       const same = archive.find(a => normName(a.name) === normName(it.name));
       const data = { name: (it.name || '').trim(), price: Number(it.price) || 0, info: it.info || '',
         img: it.img === 'none' || validImg(it.img) ? it.img : '', link: linkOfItem(it), withOther: withOtherOf(it),
-        durOn: !!it.durOn, durFrom: it.durFrom || '', durTo: it.durTo || '', at: serverTimestamp() };
+        durOn: !!it.durOn, durFrom: it.durFrom || '', durTo: it.durTo || '', durText: (it.durText || '').trim(), at: serverTimestamp() };
       try { await setDoc(doc(db, 'bkArchive', same ? same.id : uid()), data); toast('Saglabāts arhīvā'); }
       catch (e) { console.error(e); toast('Neizdevās saglabāt'); }
     }
@@ -1617,7 +1620,8 @@
             now ? openInfo.add(it.id) : openInfo.delete(it.id);
             if (now) txt.focus();
           });
-          // Ilgums: ar ķeksi ieslēdz rindu "Ilgums: no … līdz …" info kartītē zem nosaukuma (lietotāja lēmums 2026-12-14).
+          // Ilgums: ar ķeksi ieslēdz rāmīti "Ilgums: …" info kartītes apakšā (lietotāja lēmums 2026-12-14).
+          // Laiki no / līdz un/vai brīvs teksts (piem. "1h", "2h").
           const dur = el('div', 'ed-dur');
           const durL = el('label', 'ed-rule');
           const durCb = document.createElement('input');
@@ -1630,7 +1634,12 @@
             f.addEventListener('input', () => { set(f.value); save(); });
             return f;
           };
-          durT.append('no', timeField(it.durFrom, v => { it.durFrom = v; }), 'līdz', timeField(it.durTo, v => { it.durTo = v; }));
+          const durX = el('input', 'field ed-dur-text');
+          durX.placeholder = 'piem. 1h'; durX.maxLength = 40;
+          durX.title = 'Ilgums ar vārdiem (piem. 1h, 2h)';
+          durX.value = it.durText || '';
+          durX.addEventListener('input', () => { it.durText = durX.value; save(); });
+          durT.append('no', timeField(it.durFrom, v => { it.durFrom = v; }), 'līdz', timeField(it.durTo, v => { it.durTo = v; }), durX);
           durT.hidden = !durCb.checked;
           durCb.addEventListener('change', () => { it.durOn = durCb.checked; durT.hidden = !durCb.checked; save(); });
           dur.append(durL, durT);
@@ -1695,7 +1704,7 @@
             for (const a of archive) if (ticked.has(a.id)) g.items.push({
               id: uid(), name: a.name || '', price: Number(a.price) || 0, off: {}, withOther: !!a.withOther,
               info: a.info || '', img: a.img === 'none' || validImg(a.img) ? a.img : '', link: typeof a.link === 'string' ? a.link : '',
-              durOn: !!a.durOn, durFrom: a.durFrom || '', durTo: a.durTo || ''
+              durOn: !!a.durOn, durFrom: a.durFrom || '', durTo: a.durTo || '', durText: a.durText || ''
             });
             pickOpen = null; renderEditor(); save(true);
           });
