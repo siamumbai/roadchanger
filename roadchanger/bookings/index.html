@@ -646,7 +646,7 @@
     // it.img: '' = kā roadchanger.com pirmās lapas kartītē (pēc nosaukuma, cardImg), 'none' = bez bildes,
     // 'card-…' / 'sl-video' = gatavs izkārtojums (PRESETS), citādi faila nosaukums.
     const IMAGES = ['hero', 'about', 'ddj1', 'ddj2', 'm-ddj1.1', 'm-ddj1.2', 'sax.ceremonija',
-      ...Array.from({ length: 15 }, (_, i) => 'dj' + (i + 1)),
+      ...Array.from({ length: 16 }, (_, i) => 'dj' + (i + 1)),
       'fire1', 'fire2', 'fire3', 'bigfire1', ...Array.from({ length: 6 }, (_, i) => 'fs' + (i + 1)),
       'harp1', 'harp2', ...Array.from({ length: 8 }, (_, i) => 'arfa' + (i + 1)),
       'lights1', 'lights2', 'lights3', 'piano1', 'piano2', 'characters1', 'characters2',
@@ -657,7 +657,7 @@
     // Tas pats video, kas /lights/ lapā (un pirmajā lapā).
     const SL_VIDEO = 'https://vz-7bf5e195-7d3.b-cdn.net/6dbc668d-3945-4cb1-b3d3-299a46fc062c/play_720p.mp4';
     // Kadrējums kā pirmās lapas kartītēs.
-    const IMG_POS = { 'ddj1.jpg': '40% 35%', 'ddj2.jpg': 'center 20%', 'arfa3.jpg': 'center 75%', 'sax.ceremonija.jpg': 'center 48%', 'dj9.jpg': 'center 35%' };
+    const IMG_POS = { 'ddj1.jpg': '40% 35%', 'ddj2.jpg': 'center 20%', 'arfa3.jpg': 'center 75%', 'sax.ceremonija.jpg': 'center 48%', 'dj9.jpg': 'center 35%', 'dj16.jpg': 'center 30%' };
     // Divu bilžu kartītes — tieši kā pirmajā lapā (katra bilde 374 : 300, starp tām 4px; tas pats kadrējums un filtri).
     const PRESETS = {
       'card-fire': { label: 'Uguns šova kartīte (2 bildes, pirmā lapa)', pics: [
@@ -688,13 +688,13 @@
       if (n.includes('uguns') || n.includes('fire')) return 'fire-video';   // /fire/ video (lietotāja izvēle 2026-12-13)
       if (n.includes('arf') || n.includes('harp')) return 'arfa-sax';
       if (n.includes('skaņ') || n.includes('skan') || n.includes('gaism') || n.includes('light')) return 'sl-video';   // /lights/ video (lietotāja izvēle 2026-12-13)
-      if (n.includes('dj')) return 'dj9.jpg';   // Drift Arena bilde (lietotāja izvēle 2026-12-13)
+      if (n.includes('dj')) return 'dj16.jpg';   // Drift Arena, DJ tuvāk (lietotāja izvēle 2026-12-14; agrāk dj9.jpg)
       if (n.includes('ceremonij') || n.includes('saks') || n.includes('sax')) return 'sax.ceremonija.jpg';   // lietotāja bilde 2026-12-13
       if (n.includes('piano') || n.includes('klavier')) return 'piano1.jpg';
       if (n.includes('roze') || n.includes('rose')) return 'characters1.jpg';
       if (n.includes('acis') || n.includes('eyes')) return 'eyes1.jpg';
       if (n.includes('glezn') || n.includes('paint')) return 'paint1.jpg';
-      return { dj: 'dj9.jpg', cer: 'sax.ceremonija.jpg', sg: 'sl-video', fire: 'fire-video', arfa: 'arfa-sax' }[it.id] || '';
+      return { dj: 'dj16.jpg', cer: 'sax.ceremonija.jpg', sg: 'sl-video', fire: 'fire-video', arfa: 'arfa-sax' }[it.id] || '';
     }
     const imgOf = it => it.img === 'none' ? '' : validImg(it.img) ? it.img : cardImg(it);
 
