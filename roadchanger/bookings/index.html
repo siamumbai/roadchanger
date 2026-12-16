@@ -255,6 +255,13 @@
       display: flex; flex-direction: column; gap: 0.6rem;
     }
     .prof h2 { font-family: 'Libre Baskerville', Georgia, serif; font-size: 1.15rem; font-weight: 400; overflow-wrap: anywhere; }
+    .prof-top { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; }
+    /* "Nosūtīts" — piedāvājums ar šo paroli aizsūtīts klientam: kartiņa zaļa */
+    .prof-sent { flex: 0 0 auto; display: inline-flex; align-items: center; gap: 0.45rem; font-size: 0.88rem; color: #7A5C38; cursor: pointer; }
+    .prof-sent input { width: 1.05rem; height: 1.05rem; accent-color: #3E8E41; cursor: pointer; }
+    .prof.sent { background: #DCEFD9; border: 1px solid #3E8E41; }
+    .prof.sent .prof-sent { color: #2F6E32; font-weight: 700; }
+    .prof.sent .p-link, .prof.sent .p-meta { color: #4B6647; }
     .prof-note { font-size: 0.92rem; color: #2C2416; }
     .p-link { font-size: 0.8rem; color: #7A5C38; word-break: break-all; }
     .p-meta { font-size: 0.8rem; color: #A8916E; }
@@ -1372,13 +1379,33 @@
       (await getDocs(query(collection(db, 'bkMembers'), where('h', '==', h)))).forEach(m => b.delete(m.ref));
     }
 
+    // Ķeksis "Nosūtīts" (lietotāja lēmums 2026-12-16): atzīmē pats, kad saite aizsūtīta klientam → kartiņa zaļa.
+    // Attiecas uz šo paroli: dublikāts un profils ar nomainītu paroli sākas bez ķekša.
+    function sentBox(k) {
+      const l = el('label', 'prof-sent');
+      const cb = document.createElement('input');
+      cb.type = 'checkbox'; cb.checked = !!k.sent;
+      cb.addEventListener('change', async () => {
+        try { await updateDoc(doc(db, 'bkKeys', k.id), { sent: cb.checked }); }
+        catch (e) {
+          console.error(e);
+          renderProfiles();
+          if (e.code === 'permission-denied') showRelogin(); else toast('Neizdevās saglabāt');
+        }
+      });
+      l.append(cb, 'Nosūtīts');
+      return l;
+    }
+
     function renderProfiles() {
       const box = $('profiles');
       box.replaceChildren();
       $('profiles-empty').hidden = keys.length > 0;
       for (const k of keys) {
-        const card = el('article', 'prof');
-        card.append(el('h2', '', k.pw));
+        const card = el('article', 'prof' + (k.sent ? ' sent' : ''));
+        const top = el('div', 'prof-top');
+        top.append(el('h2', '', k.pw), sentBox(k));
+        card.append(top);
         if (k.note) card.append(el('div', 'prof-note', k.note));
         card.append(el('div', 'p-link', linkOf(k.pw)), el('div', 'p-meta', metaOf(k.id)));
         const actions = el('div', 'prof-actions');
