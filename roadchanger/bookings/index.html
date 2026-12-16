@@ -85,8 +85,19 @@
       transition: opacity 2s ease, transform 2s cubic-bezier(0.2, 0.7, 0.2, 1);
     }
     .info-media { flex: 0 0 auto; background: #FDF5E6; }
-    .info-pic { aspect-ratio: 16 / 10; overflow: hidden; }
+    .info-pic { position: relative; aspect-ratio: 16 / 10; overflow: hidden; }
     .info-pic img, .info-pic video { width: 100%; height: 100%; object-fit: cover; display: block; }
+    /* Bilde parādās, kad ielādēta; video zem tās — bilde izgaist, kad video tiešām sāk iet */
+    .info-pic img { position: relative; z-index: 1; opacity: 0; transition: opacity 0.45s ease; }
+    .info-pic img.ok { opacity: 1; }
+    .info-pic video { position: absolute; inset: 0; }
+    .info-pic.playing img { opacity: 0; }
+    /* Datora info logs: katrai bildei/video savs slānis, kas ielādējas vienreiz un paliek; mainot pozīciju — pārplūst */
+    #info-media { position: relative; aspect-ratio: 16 / 10; overflow: hidden; isolation: isolate; }
+    .info-layer { position: absolute; inset: 0; opacity: 0; transition: opacity 0.45s ease; }
+    .info-layer.on { opacity: 1; }
+    .info-layer.two { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; background: #FFFBF5; }
+    .info-layer .info-pic { aspect-ratio: auto; height: 100%; min-height: 0; }
     /* Divas bildes blakus kā pirmās lapas kartītē: katra 374 : 300, starp tām 4px */
     /* Visiem piedāvājumiem viena izmēra bilde/video daļa (16:10) — arī divu bilžu kartītēm. */
     .info-media.two { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; background: #FFFBF5; aspect-ratio: 16 / 10; }
@@ -383,12 +394,6 @@
         border: 1px solid #C4A06A; box-shadow: 0 12px 22px -8px rgba(44, 36, 22, 0.28);
       }
       .m-info .info-body { padding: 1.25rem 1rem 1.35rem; }
-      /* Bilde parādās, kad ielādēta; video zem tās — bilde izgaist, kad video tiešām sāk iet */
-      .m-info .info-pic { position: relative; }
-      .m-info .info-pic img { position: relative; z-index: 1; opacity: 0; transition: opacity 0.5s ease; }
-      .m-info .info-pic img.ok { opacity: 1; }
-      .m-info .info-pic video { position: absolute; inset: 0; }
-      .m-info .info-pic.playing img { opacity: 0; }
       /* Telefonā pa labi vietas nav — "Došu ziņu 😉" pa kreisi no pogas, poga paliek vietā */
       .c-note-done { left: auto; right: 100%; margin-left: 0; margin-right: 1rem; }
       .cal { left: auto; right: 0; }
@@ -784,6 +789,24 @@
       return v;
     }
     const tryPlay = v => { const pr = v.play(); if (pr && pr.catch) pr.catch(() => {}); };
+    const sleep = ms => new Promise(r => setTimeout(r, ms));
+    // Viena bildes/video šūna: bilde virspusē, video (pieliek vēlāk ar addVideo) zem tās.
+    function picCell(p) {
+      const cell = el('div', 'info-pic');
+      const im = picImg(p);
+      cell._ready = new Promise(r => { im.addEventListener('load', () => { im.classList.add('ok'); r(); }); im.addEventListener('error', r); });
+      cell.append(im);
+      if (p.video) cell._video = p;
+      return cell;
+    }
+    function addVideo(cell, src) {
+      const p = cell._video, v = cell._v = picVideo(p, src);
+      v.preload = 'auto';
+      v.addEventListener('error', () => { if (v.src !== p.video) { v.src = p.video; tryPlay(v); } });
+      v.addEventListener('playing', () => cell.classList.add('playing'));
+      cell.append(v);
+      return v;
+    }
     // "Ilgums: 18.00 līdz 01.00" (bez "no", laiks ar punktu, bez izcēluma — lietotāja lēmums 2026-12-14)
     // — tikai, ja Admin ieķeksēts un ievadīts vismaz viens laiks vai teksts; citādi ''.
     function durOf(it) {
@@ -794,26 +817,75 @@
       return it.durOn && txt ? 'Ilgums: ' + txt : '';
     }
 
+    // ---------- Datora info loga bildes/video slāņi (2026-12-16) ----------
+    // Katra bilde/video izveidojas VIENREIZ un paliek lapā; uzbraucot uz citas pozīcijas, slāņi tikai pārplūst
+    // (agrāk katru reizi veidoja no jauna, un video sākās ar ielādi). Video turpinās no vietas, kur apstājās.
+    const infoLayers = new Map();
+    let layerNow = null, layerZ = 0, layerSeq = 0, layerTimer = 0;
+    const infoOpen = () => $('info').classList.contains('in') && !PHONE.matches;
+    function layerOf(key) {
+      let L = infoLayers.get(key);
+      if (!L) {
+        const pics = picsOf(key);
+        L = el('div', 'info-layer' + (pics.length > 1 ? ' two' : ''));
+        L._cells = pics.map(picCell);
+        L._ready = Promise.all(L._cells.map(c => c._ready));
+        L.append(...L._cells);
+        $('info-media').append(L);
+        infoLayers.set(key, L);
+      }
+      return L;
+    }
+    const playLayer = L => { for (const c of L._cells) if (c._video) tryPlay(c._v || addVideo(c, c._video.video)); };
+    const pauseLayers = keep => { for (const L of infoLayers.values()) if (L !== keep) { L.classList.remove('on'); for (const c of L._cells) if (c._v) c._v.pause(); } };
+    async function showLayer(key) {
+      const L = picsOf(key).length ? layerOf(key) : null;
+      $('info-media').hidden = !L;
+      if (L && infoOpen()) playLayer(L);
+      if (L === layerNow) return;
+      layerNow = L;
+      const seq = ++layerSeq;
+      clearTimeout(layerTimer);
+      if (L) {
+        // Ja bilde vēl nav ielādēta, iepriekšējā paliek redzama (ne ilgāk par 0,6 s).
+        await Promise.race([L._ready, sleep(600)]);
+        if (seq !== layerSeq) return;
+        if (L.classList.contains('on')) {
+          // Atgriežas uz slāni, kas vēl ir apakšā — izgaist tie, kas virs tā.
+          for (const M of infoLayers.values()) if (M !== L && +M.style.zIndex > +L.style.zIndex) M.classList.remove('on');
+        } else { L.style.zIndex = ++layerZ; L.classList.add('on'); }
+      }
+      layerTimer = setTimeout(() => pauseLayers(layerNow), 500);
+    }
+    // Kad lapa jau atvērta (info logs vēl nav redzams), fonā sagatavo visu: vispirms visas bildes, tad video pa vienam.
+    // Video uz mirkli palaiž un aptur — tad, uzbraucot ar peli, tas sākas uzreiz.
+    let preSeq = 0;
+    async function preloadInfo() {
+      if (PHONE.matches || !clientCfg || $('client').hidden) return;
+      const seq = ++preSeq;
+      const keys = new Set((clientCfg.groups || []).flatMap(g => g.items || []).map(imgOf).filter(k => picsOf(k).length));
+      const layers = [...keys].map(layerOf);
+      await Promise.race([Promise.all(layers.map(L => L._ready)), sleep(10000)]);
+      for (const L of layers) for (const c of L._cells) {
+        if (seq !== preSeq || PHONE.matches) return;
+        if (!c._video || c._v) continue;
+        const v = addVideo(c, c._video.video);
+        const started = new Promise(r => v.addEventListener('playing', r, { once: true }));
+        tryPlay(v);
+        await Promise.race([started, sleep(8000)]);
+        if (!(L === layerNow && infoOpen())) v.pause();
+      }
+    }
+
     // user = klients uzbrauca ar peli (pirmo reizi → logs 2 s laikā parādās un paliek).
     // Telefonā loga nav — tur kartītes zem "Rezervēt" (renderPhoneInfo).
     function showInfo(it, user) {
       const box = $('info');
-      if (!it || PHONE.matches) { box.hidden = true; return; }
-      const key = imgOf(it), pics = picsOf(key), media = $('info-media');
-      media.hidden = !pics.length;
-      if (media.dataset.key !== key) {
-        media.dataset.key = key;
-        media.classList.toggle('two', pics.length > 1);
-        media.replaceChildren(...pics.map(p => {
-          const cell = el('div', 'info-pic');
-          if (p.video) {
-            const v = picVideo(p, p.video);
-            v.autoplay = true;
-            cell.append(v); tryPlay(v);
-          } else cell.append(picImg(p));
-          return cell;
-        }));
-      }
+      if (!it || PHONE.matches) { box.hidden = true; layerNow = null; layerSeq++; pauseLayers(null); return; }
+      if (user) box.classList.add('in');
+      showLayer(imgOf(it));
+      // Teksts mainās uzreiz, ar īsu pārplūšanu kopā ar bildi.
+      if (infoOpen() && $('info-title').textContent !== (it.name || '')) box.querySelector('.info-body').animate?.([{ opacity: 0.2 }, { opacity: 1 }], { duration: 350, easing: 'ease' });
       $('info-title').textContent = it.name || '';
       const durEl = $('info-dur');
       durEl.textContent = durOf(it);
@@ -826,7 +898,6 @@
       if (href) { a.href = href; a.innerHTML = 'Uzzināt vairāk ' + GO_SVG; }
       $('info-foot').hidden = a.hidden && durEl.hidden;
       box.hidden = false;
-      if (user) box.classList.add('in');
     }
 
     // ---------- Telefonā: visu piedāvājumu info kartītes viena zem otras, zem "Rezervēt" ----------
@@ -838,14 +909,7 @@
       const pics = picsOf(imgOf(it));
       if (pics.length) {
         const media = el('div', 'info-media' + (pics.length > 1 ? ' two' : ''));
-        for (const p of pics) {
-          const cell = el('div', 'info-pic');
-          const im = picImg(p);
-          im.addEventListener('load', () => im.classList.add('ok'));
-          cell.append(im);
-          if (p.video) cell._video = p;
-          media.append(cell);
-        }
+        media.append(...pics.map(picCell));
         card.append(media);
       }
       const body = el('div', 'info-body');
@@ -878,26 +942,17 @@
       list.replaceChildren(...items.map(phoneCard));
       $('m-info').hidden = !items.length;
       // Video tikai tad, kad visas bildes ielādētas (vai pēc 10 s, ja kāda neielādējas).
-      const imgs = [...list.querySelectorAll('img')];
-      await Promise.race([
-        Promise.all(imgs.map(im => im.complete ? null : new Promise(r => { im.addEventListener('load', r); im.addEventListener('error', r); }))),
-        new Promise(r => setTimeout(r, 10000))
-      ]);
+      const cells = [...list.querySelectorAll('.info-pic')];
+      await Promise.race([Promise.all(cells.map(c => c._ready)), sleep(10000)]);
       if (seq !== phoneSeq) return;
       // Video iet tikai, kamēr tas redzams ekrānā.
       phoneIO = new IntersectionObserver(es => es.forEach(e => { e.isIntersecting ? tryPlay(e.target) : e.target.pause(); }), { threshold: 0.25 });
-      for (const cell of list.querySelectorAll('.info-pic')) {
-        const p = cell._video;
-        if (!p) continue;
-        // Telefonam vieglāka versija (480p); ja tās nav — tā pati, kas datorā.
-        const v = picVideo(p, p.video.replace('play_720p', 'play_480p'));
-        v.preload = 'auto';
-        v.addEventListener('error', () => { if (v.src !== p.video) { v.src = p.video; tryPlay(v); } });
-        v.addEventListener('playing', () => cell.classList.add('playing'));
-        cell.append(v);
-        phoneIO.observe(v);
-      }
+      // Telefonam vieglāka versija (480p); ja tās nav — tā pati, kas datorā (addVideo).
+      for (const cell of cells) if (cell._video) phoneIO.observe(addVideo(cell, cell._video.video.replace('play_720p', 'play_480p')));
     }
+
+    // Bildes un video sāk lādēt tikai, kad lapa ar cenām jau atvērta (telefonā kartītes, datorā info logs fonā).
+    const loadMedia = () => { renderPhoneInfo(); preloadInfo(); };
 
     function makeCalc(root, opts = {}) {
       root.innerHTML = '';
@@ -987,9 +1042,6 @@
         // Info logā paliek pēdējā pozīcija ar peli (Admin izmaiņas — uzreiz); sākumā — pirmā (logs vēl neredzams).
         if (opts.onHover) {
           const keep = shown && items.find(i => i.id === shown.id); shown = null; hover(keep || items[0] || null);
-          // Bildes ielādē jau iepriekš, lai, mainot pozīciju, bilde parādās uzreiz.
-          // Telefonā ne — tur bildes ielādējas tikai pēc lapas atvēršanas (renderPhoneInfo).
-          if (!PHONE.matches) for (const it of items) for (const p of picsOf(imgOf(it))) new Image().src = picUrl(p);
         }
       }
       // Atķeksētās pozīcijas (secībā) ar to cenu un kopsummu — saglabāšanai klienta versijā.
@@ -1020,7 +1072,7 @@
     });
     const previewCalc = makeCalc($('preview-calc'));
     // Telefonu pagriežot (vai mainot loga platumu): info logs ↔ kartītes zem "Rezervēt".
-    PHONE.addEventListener?.('change', () => { if (clientCfg) { clientCalc.set(clientCfg, false); renderPhoneInfo(); } });
+    PHONE.addEventListener?.('change', () => { if (clientCfg) { clientCalc.set(clientCfg, false); loadMedia(); } });
 
     // ---------- Ieeja ----------
     // Saite ar paroli: roadchanger.com/bookings#parole — atver uzreiz, paroli rakstīt nevajag.
@@ -1044,8 +1096,8 @@
         clientUnsub = onSnapshot(doc(db, 'bkOffers', h), snap => {
           clientCfg = snap.exists() ? snap.data() : { groups: [] };
           clientCalc.set(clientCfg, first);
-          if (first) { first = false; loadClientNote(h).finally(() => { resetPtr(); show('client'); resolve(); setTimeout(renderPhoneInfo, 60); }); }
-          else renderPhoneInfo();
+          if (first) { first = false; loadClientNote(h).finally(() => { resetPtr(); show('client'); resolve(); setTimeout(loadMedia, 60); }); }
+          else loadMedia();
         }, err => { if (first) reject(err); else console.error(err); });
       });
     }
