@@ -148,7 +148,7 @@
       transition: background 0.15s;
     }
     .row + .row { border-top: 0.5px solid #F1E6D0; }
-    .row:hover { background: #FEF9F2; }
+    .row:hover, .row.auto { background: #FEF9F2; }
     .row.on { background: #FDF5E6; }
     /* Ko nevar atķeksēt: bāls saturs, bet hover iezīmējas kā citas rindas (fons nav bāls) */
     .row.off { cursor: default; }
@@ -819,7 +819,8 @@
 
     // ---------- Datora info loga bildes/video slāņi (2026-12-16) ----------
     // Katra bilde/video izveidojas VIENREIZ un paliek lapā; uzbraucot uz citas pozīcijas, slāņi tikai pārplūst
-    // (agrāk katru reizi veidoja no jauna, un video sākās ar ielādi). Video turpinās no vietas, kur apstājās.
+    // (agrāk katru reizi veidoja no jauna, un video sākās ar ielādi). Video iet VISU LAIKU, arī neredzami — uzbraucot
+    // redzams tur, kur tas tobrīd ir, nevis no vietas, kur palika (lietotāja lēmums 2026-12-16).
     const infoLayers = new Map();
     let layerNow = null, layerZ = 0, layerSeq = 0, layerTimer = 0;
     const infoOpen = () => $('info').classList.contains('in') && !PHONE.matches;
@@ -837,7 +838,8 @@
       return L;
     }
     const playLayer = L => { for (const c of L._cells) if (c._video) tryPlay(c._v || addVideo(c, c._video.video)); };
-    const pauseLayers = keep => { for (const L of infoLayers.values()) if (L !== keep) { L.classList.remove('on'); for (const c of L._cells) if (c._v) c._v.pause(); } };
+    const hideLayers = keep => { for (const L of infoLayers.values()) if (L !== keep) L.classList.remove('on'); };
+    const stopLayers = () => { hideLayers(null); for (const L of infoLayers.values()) for (const c of L._cells) if (c._v) c._v.pause(); };
     async function showLayer(key) {
       const L = picsOf(key).length ? layerOf(key) : null;
       $('info-media').hidden = !L;
@@ -855,10 +857,10 @@
           for (const M of infoLayers.values()) if (M !== L && +M.style.zIndex > +L.style.zIndex) M.classList.remove('on');
         } else { L.style.zIndex = ++layerZ; L.classList.add('on'); }
       }
-      layerTimer = setTimeout(() => pauseLayers(layerNow), 260);   // pēc pārplūšanas (0,2 s)
+      layerTimer = setTimeout(() => hideLayers(layerNow), 260);   // pēc pārplūšanas (0,2 s)
     }
     // Kad lapa jau atvērta (info logs vēl nav redzams), fonā sagatavo visu: vispirms visas bildes, tad video pa vienam.
-    // Video uz mirkli palaiž un aptur — tad, uzbraucot ar peli, tas sākas uzreiz.
+    // Video sāk iet jau fonā un vairs neapstājas.
     let preSeq = 0;
     async function preloadInfo() {
       if (PHONE.matches || !clientCfg || $('client').hidden) return;
@@ -868,12 +870,12 @@
       await Promise.race([Promise.all(layers.map(L => L._ready)), sleep(10000)]);
       for (const L of layers) for (const c of L._cells) {
         if (seq !== preSeq || PHONE.matches) return;
-        if (!c._video || c._v) continue;
+        if (!c._video) continue;
+        if (c._v) { tryPlay(c._v); continue; }
         const v = addVideo(c, c._video.video);
         const started = new Promise(r => v.addEventListener('playing', r, { once: true }));
         tryPlay(v);
         await Promise.race([started, sleep(8000)]);
-        if (!(L === layerNow && infoOpen())) v.pause();
       }
     }
 
@@ -881,7 +883,7 @@
     // Telefonā loga nav — tur kartītes zem "Rezervēt" (renderPhoneInfo).
     function showInfo(it, user) {
       const box = $('info');
-      if (!it || PHONE.matches) { box.hidden = true; layerNow = null; layerSeq++; pauseLayers(null); return; }
+      if (!it || PHONE.matches) { box.hidden = true; layerNow = null; layerSeq++; stopLayers(); return; }
       if (user) box.classList.add('in');
       showLayer(imgOf(it));
       // Teksts mainās uzreiz, ar īsu pārplūšanu kopā ar bildi.
@@ -968,12 +970,20 @@
       const hover = (it, user) => {
         if (!opts.onHover) return;
         if (user && opts.canReveal && !opts.canReveal()) user = false;
+        if (autoId && shown && (user || it !== shown)) markAuto(null);
         if (it !== shown || (user && opts.needsReveal && opts.needsReveal())) { shown = it; opts.onHover(it, user); }
       };
 
       let items = [];
       const rows = new Map();
       const order = [];                       // atķeksētie id atķeksēšanas secībā
+      // Pozīcija, kas parādījās pati (bez peles): rinda iezīmēta kā ar hover, līdz pele uzbrauc uz kādas rindas.
+      let autoId = null;
+      const markAuto = id => { autoId = id; for (const [k, r] of rows) r.classList.toggle('auto', k === id); };
+      function revealFirst() {
+        if (!opts.onHover || !items.length || !opts.needsReveal || !opts.needsReveal()) return;
+        shown = items[0]; markAuto(shown.id); opts.onHover(shown, true);
+      }
       const ticked = id => order.includes(id);
       const untick = id => { const i = order.indexOf(id); if (i >= 0) order.splice(i, 1); };
       // Vai "a" ir atķeksēts pirms "b" (ja b vēl nav atķeksēts — tad b būtu nākamais)?
@@ -1041,7 +1051,7 @@
         update();
         // Info logā paliek pēdējā pozīcija ar peli (Admin izmaiņas — uzreiz); sākumā — pirmā (logs vēl neredzams).
         if (opts.onHover) {
-          const keep = shown && items.find(i => i.id === shown.id); shown = null; hover(keep || items[0] || null);
+          const keep = shown && items.find(i => i.id === shown.id); shown = null; hover(keep || items[0] || null); markAuto(autoId);
         }
       }
       // Atķeksētās pozīcijas (secībā) ar to cenu un kopsummu — saglabāšanai klienta versijā.
@@ -1055,7 +1065,7 @@
         for (const id of ids || []) if (rows.has(id) && !order.includes(id)) order.push(id);
         update();
       }
-      return { set, getSel, setOrder };
+      return { set, getSel, setOrder, revealFirst };
     }
 
     // Info logs parādās tikai pēc ĪSTAS peles kustības (vai klikšķa / Tab). Pēc paroles ievades kursors paliek
@@ -1089,6 +1099,13 @@
     // Klienta skats klausās izmaiņas: ja Admin logā maina cenas vai karti, klienta lapa
     // atjaunojas uzreiz (bez pārlādes), atzīmes paliek.
     let clientUnsub = null;
+    // Datorā: ja 5 s pēc lapas atvēršanas ne uz viena piedāvājuma nav uzbraukts, info logā pats parādās pirmais —
+    // it kā uz tā būtu uzbraukts (lietotāja lēmums 2026-12-16).
+    let autoTimer = 0;
+    function autoReveal() {
+      clearTimeout(autoTimer);
+      autoTimer = setTimeout(() => { if (!PHONE.matches && !$('client').hidden) clientCalc.revealFirst(); }, 5000);
+    }
     function openClient(h) {
       if (clientUnsub) clientUnsub();
       return new Promise((resolve, reject) => {
@@ -1096,7 +1113,7 @@
         clientUnsub = onSnapshot(doc(db, 'bkOffers', h), snap => {
           clientCfg = snap.exists() ? snap.data() : { groups: [] };
           clientCalc.set(clientCfg, first);
-          if (first) { first = false; loadClientNote(h).finally(() => { resetPtr(); show('client'); resolve(); setTimeout(loadMedia, 60); }); }
+          if (first) { first = false; loadClientNote(h).finally(() => { resetPtr(); show('client'); resolve(); setTimeout(loadMedia, 60); autoReveal(); }); }
           else loadMedia();
         }, err => { if (first) reject(err); else console.error(err); });
       });
