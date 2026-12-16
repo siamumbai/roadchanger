@@ -376,6 +376,9 @@
       /* iPhone pietuvina lapu, ja ievades lauka burti < 16px (ar zoom 0.9) — tāpēc telefonā lielāki */
       .field, textarea.field, input, textarea, select { font-size: 18px; }
       nav { padding: 0.75rem 1rem; }
+      /* Klienta lapā headeris nav pielīmēts: pēc paroles iPhone tastatūra lapu mēdz atstāt nobīdītu,
+         un pielīmēts headeris tad aizsedz virsrakstu "Cenas" (2026-12-16) */
+      #client nav { position: static; }
       .prices-section { padding: 1.5rem 1rem 3rem; }
       .row { padding: 0.95rem 1rem; gap: 0.75rem; }
       .group-title { padding: 1rem 1rem 0.4rem; }
@@ -601,13 +604,34 @@
     const $ = id => document.getElementById(id);
     const screens = ['loading', 'gate', 'client', 'admin', 'profile'];
     // iPhone: pēc paroles ievades tastatūra aizveras, bet lapa paliek nobīdīta uz leju (virsraksts zem headera).
-    // Tāpēc noņem fokusu un uz augšu ritina vēlreiz, kad tastatūra aizvērusies. Pārlādējot vecā pozīcija neatjaunojas.
+    // Tāpēc noņem fokusu un 1,5 s laikā, kamēr tastatūra aizveras, vairākkārt ritina uz augšu — līdz cilvēks pats
+    // pieskaras lapai vai ritina. Pārlādējot vecā pozīcija neatjaunojas.
     if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
-    const toTop = () => window.scrollTo(0, 0);
+    const vv = window.visualViewport;
+    const toTop = () => {
+      // Lapa jau ir augšā, bet redzamā daļa vēl nobīdīta (iPhone) — 1px kustība to atliek vietā.
+      if (window.scrollY === 0 && vv && vv.scale === 1 && vv.offsetTop > 0) window.scrollTo(0, 1);
+      window.scrollTo(0, 0);
+    };
+    let stopSettle = () => {};
+    function settleTop() {
+      stopSettle();
+      const touch = ['touchstart', 'pointerdown', 'wheel', 'keydown'];
+      const timers = [0, 100, 350, 600, 900, 1300].map(ms => setTimeout(toTop, ms));
+      stopSettle = () => {
+        timers.forEach(clearTimeout);
+        if (vv) vv.removeEventListener('resize', toTop);
+        touch.forEach(t => removeEventListener(t, stopSettle, true));
+        stopSettle = () => {};
+      };
+      timers.push(setTimeout(() => stopSettle(), 1500));
+      if (vv) vv.addEventListener('resize', toTop);
+      touch.forEach(t => addEventListener(t, stopSettle, true));
+    }
     const show = name => {
       if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur();
       screens.forEach(s => { $(s).hidden = s !== name; });
-      toTop(); requestAnimationFrame(toTop); setTimeout(toTop, 350);
+      toTop(); settleTop();
     };
     const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
     const uid = () => 'i' + Math.random().toString(36).slice(2, 9);
@@ -1095,6 +1119,7 @@
       const msg = $('gate-msg');
       msg.textContent = ''; msg.className = 'msg';
       $('gate-btn').disabled = true;
+      $('gate-pw').blur();   // telefonā tastatūra aizveras uzreiz, nevis tad, kad jau redzamas cenas
       try {
         await enter(pw);
         $('gate-pw').value = '';
