@@ -94,7 +94,7 @@
     .info-pic.playing img { opacity: 0; }
     /* Datora info logs: katrai bildei/video savs slānis, kas ielādējas vienreiz un paliek; mainot pozīciju — pārplūst */
     #info-media { position: relative; aspect-ratio: 16 / 10; overflow: hidden; isolation: isolate; }
-    .info-layer { position: absolute; inset: 0; opacity: 0; transition: opacity 0.45s ease; }
+    .info-layer { position: absolute; inset: 0; opacity: 0; transition: opacity 0.2s ease; }
     .info-layer.on { opacity: 1; }
     .info-layer.two { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; background: #FFFBF5; }
     .info-layer .info-pic { aspect-ratio: auto; height: 100%; min-height: 0; }
@@ -855,7 +855,7 @@
           for (const M of infoLayers.values()) if (M !== L && +M.style.zIndex > +L.style.zIndex) M.classList.remove('on');
         } else { L.style.zIndex = ++layerZ; L.classList.add('on'); }
       }
-      layerTimer = setTimeout(() => pauseLayers(layerNow), 500);
+      layerTimer = setTimeout(() => pauseLayers(layerNow), 260);   // pēc pārplūšanas (0,2 s)
     }
     // Kad lapa jau atvērta (info logs vēl nav redzams), fonā sagatavo visu: vispirms visas bildes, tad video pa vienam.
     // Video uz mirkli palaiž un aptur — tad, uzbraucot ar peli, tas sākas uzreiz.
@@ -885,7 +885,7 @@
       if (user) box.classList.add('in');
       showLayer(imgOf(it));
       // Teksts mainās uzreiz, ar īsu pārplūšanu kopā ar bildi.
-      if (infoOpen() && $('info-title').textContent !== (it.name || '')) box.querySelector('.info-body').animate?.([{ opacity: 0.2 }, { opacity: 1 }], { duration: 350, easing: 'ease' });
+      if (infoOpen() && $('info-title').textContent !== (it.name || '')) box.querySelector('.info-body').animate?.([{ opacity: 0.2 }, { opacity: 1 }], { duration: 200, easing: 'ease' });
       $('info-title').textContent = it.name || '';
       const durEl = $('info-dur');
       durEl.textContent = durOf(it);
