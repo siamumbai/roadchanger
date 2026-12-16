@@ -243,11 +243,20 @@
 
     /* ---------- Admin: profilu saraksts (kā /scenarijs/ projekti) ---------- */
     .wrap { padding: 2.5rem 3rem 4rem; max-width: 72rem; margin: 0 auto; }
+    /* Profilu saraksts: pa vidu pārējie, pie labās malas — nosūtītie (ar ķeksi) viens zem otra, jaunākais augšā */
+    .list-wrap {
+      max-width: none; display: grid; align-items: start;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 66rem) minmax(22.5rem, 1fr);
+      grid-template-areas: ". top ." ". main sent";
+    }
+    .list-top { grid-area: top; min-width: 0; }
+    .list-main { grid-area: main; min-width: 0; }
     .wrap-head { display: flex; align-items: center; gap: 1rem; margin-bottom: 1.25rem; }
     .wrap-head h1 { font-family: 'Libre Baskerville', Georgia, serif; font-size: clamp(1.4rem, 2.2vw, 1.8rem); font-weight: 400; }
     .new-form { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr) auto; gap: 0.5rem; max-width: 46rem; }
     .new-msg { font-size: 0.85rem; min-height: 1.2em; margin: 0.5rem 0 1.25rem; color: #A33A2A; }
     .profiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(20rem, 1fr)); gap: 1.25rem; }
+    .list-sent { grid-area: sent; min-width: 0; justify-self: end; width: 100%; max-width: 24rem; padding-left: 2rem; grid-template-columns: minmax(0, 1fr); }
     .empty { color: #7A5C38; font-size: 0.95rem; }
     .prof {
       background: #fff; border: 0.5px solid #E0CCA4; border-radius: 12px;
@@ -387,6 +396,9 @@
     @media (max-width: 1000px) {
       .admin-wrap { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; grid-template-areas: "side" "main" "prev"; }
       .a-preview { position: static; }
+      .list-wrap { grid-template-columns: minmax(0, 1fr); grid-template-areas: "top" "main" "sent"; }
+      .list-sent { max-width: none; padding-left: 0; grid-template-columns: repeat(auto-fill, minmax(20rem, 1fr)); }
+      .list-main:has(.prof) + .list-sent { margin-top: 1.25rem; }
     }
     @media (max-width: 768px) {
       /* Telefonā tikai cenas, bez info loga */
@@ -416,7 +428,7 @@
       .total { padding: 1.1rem 1rem; }
       .wrap { padding: 1.5rem 1rem 3rem; }
       .new-form { grid-template-columns: minmax(0, 1fr); }
-      .profiles { grid-template-columns: minmax(0, 1fr); }
+      .profiles, .list-sent { grid-template-columns: minmax(0, 1fr); }
       .admin-wrap { padding: 1.5rem 1rem 3rem; }
       .ed-group { padding: 0.75rem; }
       .ed-line { flex-wrap: wrap; }
@@ -509,7 +521,8 @@
       <span class="nav-title">Cenas · Admin</span>
       <button class="nav-user" data-logout>Iziet</button>
     </nav>
-    <main class="wrap">
+    <main class="wrap list-wrap">
+      <div class="list-top">
       <div class="wrap-head"><h1>Profili</h1></div>
       <form class="new-form" id="new-form">
         <input class="field" id="new-pw" placeholder="Parole" autocomplete="off" />
@@ -517,8 +530,12 @@
         <button class="btn btn-brown" type="submit" id="new-btn">+ Jauns profils</button>
       </form>
       <div class="new-msg" id="new-msg"></div>
-      <div class="profiles" id="profiles"></div>
-      <p class="empty" id="profiles-empty" hidden>Vēl nav neviena profila.</p>
+      </div>
+      <div class="list-main">
+        <div class="profiles" id="profiles"></div>
+        <p class="empty" id="profiles-empty" hidden>Vēl nav neviena profila.</p>
+      </div>
+      <div class="profiles list-sent" id="profiles-sent"></div>
     </main>
   </div>
 
@@ -1386,7 +1403,7 @@
       const cb = document.createElement('input');
       cb.type = 'checkbox'; cb.checked = !!k.sent;
       cb.addEventListener('change', async () => {
-        try { await updateDoc(doc(db, 'bkKeys', k.id), { sent: cb.checked }); }
+        try { await updateDoc(doc(db, 'bkKeys', k.id), { sent: cb.checked, sentAt: cb.checked ? serverTimestamp() : null }); }
         catch (e) {
           console.error(e);
           renderProfiles();
@@ -1397,11 +1414,15 @@
       return l;
     }
 
+    // Kad atzīmēts "Nosūtīts" (tikko ieķeksētam laiks no servera vēl nav pienācis → jaunākais; vecam ierakstam bez laika — profila datums).
+    const sentMs = k => (!('sentAt' in k) ? tsMs(k.at) : k.sentAt ? tsMs(k.sentAt) : Infinity);
+
     function renderProfiles() {
-      const box = $('profiles');
-      box.replaceChildren();
+      const box = $('profiles'), sentCol = $('profiles-sent');
+      box.replaceChildren(); sentCol.replaceChildren();
       $('profiles-empty').hidden = keys.length > 0;
-      for (const k of keys) {
+      const sent = keys.filter(k => k.sent).sort((a, b) => { const x = sentMs(a), y = sentMs(b); return x === y ? 0 : y > x ? 1 : -1; });
+      for (const k of [...keys.filter(k => !k.sent), ...sent]) {
         const card = el('article', 'prof' + (k.sent ? ' sent' : ''));
         const top = el('div', 'prof-top');
         top.append(el('h2', '', k.pw), sentBox(k));
@@ -1421,7 +1442,7 @@
         open.addEventListener('click', () => openProfile(k.id));
         actions.append(dup, copy, open);
         card.append(actions);
-        box.append(card);
+        (k.sent ? sentCol : box).append(card);
       }
     }
 
