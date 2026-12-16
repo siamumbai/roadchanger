@@ -252,8 +252,8 @@
     .act .box.on::after { opacity: 1; }
     .act s { color: #A8916E; }
     .act.save .w { font-weight: 700; color: #2F6E32; }
-    #p-acts-del:not(:empty) { text-align: right; margin-bottom: 0.7rem; }
-    #p-acts-del .confirm { white-space: normal; flex-wrap: wrap; justify-content: flex-end; }
+    .a-del:not(:empty) { text-align: right; margin-bottom: 0.7rem; }
+    .a-del .confirm { white-space: normal; flex-wrap: wrap; justify-content: flex-end; }
     .acts-old { font-size: 0.82rem; color: #7A5C38; margin: 1.1rem 0 0.5rem; }
 
     /* ---------- Admin: profilu saraksts (kā /scenarijs/ projekti) ---------- */
@@ -614,8 +614,8 @@
             <button class="btn btn-line" id="p-acts-btn" type="button" aria-expanded="false">Darbības</button>
             <button class="btn btn-line" id="p-res-btn" type="button" aria-expanded="false" disabled>Rezervācijas</button>
           </div>
-          <div id="p-acts" hidden><div id="p-acts-del"></div><div id="p-acts-list"></div></div>
-          <div id="p-notes" hidden></div>
+          <div id="p-acts" hidden><div class="a-del" id="p-acts-del"></div><div id="p-acts-list"></div></div>
+          <div id="p-notes" hidden><div class="a-del" id="p-notes-del"></div><div id="p-notes-list"></div></div>
         </div>
       </div>
     </div>
@@ -1619,7 +1619,7 @@
     let notesUnsub = null;
     function watchNotes(h) {
       if (notesUnsub) notesUnsub();
-      const box = $('p-notes');
+      const box = $('p-notes-list');
       box.replaceChildren();
       hasRes = hasDraft = false; paintTabs();
       notesUnsub = onSnapshot(notesCol(h), s => {
@@ -1663,6 +1663,7 @@
       if (actsUnsub) { actsUnsub(); actsUnsub = null; }
       acts = null; panel = name;
       $('p-acts-list').replaceChildren(); $('p-acts-del').replaceChildren();
+      $('p-notes-del').replaceChildren(...(panel === 'res' ? [delResButton()] : []));
       paintTabs();
       if (panel !== 'acts' || !cur) return;
       actsUnsub = onSnapshot(query(collection(db, 'bkLog', cur.id, 'events'), orderBy('at', 'desc'), limit(1000)), s => {
@@ -1740,16 +1741,23 @@
       b.update(doc(db, 'bkKeys', h), { clearedAt: serverTimestamp() });
       await b.commit();
     }
-    function delActsButton() {
-      const b = el('button', 'del-link', 'Dzēst visas darbības');
+    // "Dzēst visas rezervācijas" (lietotāja lēmums 2026-12-16): visas versijas ar nospiestu "Rezervēt". Darbības paliek.
+    async function clearRes(h) {
+      const b = writeBatch(db);
+      (await getDocs(notesCol(h))).forEach(d => { if (d.data().saved) b.delete(d.ref); });
+      await b.commit();
+    }
+    // Dzēšanas saite ar "Jā / Nē"; pēc kļūdas saite atgriežas.
+    function delAllButton(label, question, done, run) {
+      const b = el('button', 'del-link', label);
       b.type = 'button';
       b.addEventListener('click', () => {
-        const c = el('span', 'confirm', 'Izdzēst visas darbības? Arī nerezervētos ķekšus un tekstus. Rezervācijas paliek.');
+        const c = el('span', 'confirm', question);
         const yes = el('button', 'yes', 'Jā'), no = el('button', '', 'Nē');
         yes.type = no.type = 'button';
         yes.addEventListener('click', async () => {
           yes.disabled = no.disabled = true;
-          try { await clearActs(cur.id); $('p-acts-del').replaceChildren(); renderActs(); toast('Darbības izdzēstas'); }
+          try { await run(cur.id); c.remove(); renderActs(); toast(done); }
           catch (e) { console.error(e); c.replaceWith(b); if (e.code === 'permission-denied') showRelogin(); else toast('Neizdevās izdzēst'); }
         });
         no.addEventListener('click', () => c.replaceWith(b));
@@ -1758,6 +1766,8 @@
       });
       return b;
     }
+    const delActsButton = () => delAllButton('Dzēst visas darbības', 'Izdzēst visas darbības? Arī nerezervētos ķekšus un tekstus. Rezervācijas paliek.', 'Darbības izdzēstas', clearActs);
+    const delResButton = () => delAllButton('Dzēst visas rezervācijas', 'Izdzēst visas rezervācijas? Atjaunot nevarēs.', 'Rezervācijas izdzēstas', clearRes);
     // Paroles maiņa — žurnāls pārceļas; profila dzēšana (to = null) — izdzēš. Pa daļām, jo ierakstu var būt daudz.
     async function moveLog(from, to) {
       const ds = (await getDocs(collection(db, 'bkLog', from, 'events'))).docs;
