@@ -252,6 +252,8 @@
     .act .box.on::after { opacity: 1; }
     .act s { color: #A8916E; }
     .act.save .w { font-weight: 700; color: #2F6E32; }
+    #p-acts-del:not(:empty) { text-align: right; margin-bottom: 0.7rem; }
+    #p-acts-del .confirm { white-space: normal; flex-wrap: wrap; justify-content: flex-end; }
     .acts-old { font-size: 0.82rem; color: #7A5C38; margin: 1.1rem 0 0.5rem; }
 
     /* ---------- Admin: profilu saraksts (kā /scenarijs/ projekti) ---------- */
@@ -612,7 +614,7 @@
             <button class="btn btn-line" id="p-acts-btn" type="button" aria-expanded="false">Darbības</button>
             <button class="btn btn-line" id="p-res-btn" type="button" aria-expanded="false" disabled>Rezervācijas</button>
           </div>
-          <div id="p-acts" hidden></div>
+          <div id="p-acts" hidden><div id="p-acts-del"></div><div id="p-acts-list"></div></div>
           <div id="p-notes" hidden></div>
         </div>
       </div>
@@ -1414,17 +1416,23 @@
     }));
 
     // ---------- Admin: profili ----------
-    // Profils = parole. keys: [{ id: h, pw, note, at }]; opens: h → { n, last }.
-    let keys = [], opens = new Map(), members = [], unsubs = [];   // members: [{ uid, h, at }] — katras ierīces pēdējā atvēršana
+    // Profils = parole. keys: [{ id: h, pw, note, at, sent, sentAt, clearedAt }].
+    let keys = [], members = [], unsubs = [];   // members: [{ uid, h, at }] — katras ierīces pēdējā atvēršana
     let template = null;   // cenas jaunam profilam
     let cur = null;        // atvērtais profils { id, pw, note }
     let cfg = null;        // atvērtā profila cenas
 
     const pad = n => String(n).padStart(2, '0');
     const fmtDate = d => `${pad(d.getDate())}.${pad(d.getMonth() + 1)}.${d.getFullYear()} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    // Atvēršanas kopš pēdējās "Dzēst visas darbības" (clearedAt). Pašus bkMembers nedzēš: tie ir klienta piekļuve —
+    // ja lapa viņam tobrīd vaļā, "Rezervēt" vairs nestrādātu.
+    const openedOf = h => {
+      const c = tsMs((keys.find(k => k.id === h) || {}).clearedAt);
+      return members.filter(m => m.h === h && tsMs(m.at) > c).sort((a, b) => tsMs(b.at) - tsMs(a.at));
+    };
     const metaOf = h => {
-      const o = opens.get(h);
-      return o ? `Atvērts · ${o.n === 1 ? '1 ierīcē' : o.n + ' ierīcēs'}${o.last ? ' · pēdējoreiz ' + fmtDate(o.last) : ''}` : 'Vēl nav atvērts';
+      const o = openedOf(h);
+      return o.length ? `Atvērts · ${o.length === 1 ? '1 ierīcē' : o.length + ' ierīcēs'} · pēdējoreiz ${fmtDate(o[0].at.toDate())}` : '-';
     };
     const taken = pw => keys.some(k => k.pw === pw);
 
@@ -1563,19 +1571,10 @@
         onSnapshot(collection(db, 'bkKeys'), s => {
           keys = s.docs.map(d => ({ id: d.id, ...d.data() }))
             .sort((a, b) => a.pw.localeCompare(b.pw, 'lv', { numeric: true }));
-          renderProfiles(); renderProfileMeta();
+          renderProfiles(); renderProfileMeta(); renderActs();
         }, e => console.error(e)),
         onSnapshot(collection(db, 'bkMembers'), s => {
-          opens = new Map(); members = [];
-          s.forEach(d => {
-            const { h, at, uid: u } = d.data();
-            members.push({ uid: u || d.id, h, at });
-            const o = opens.get(h) || { n: 0, last: null };
-            o.n++;
-            const t = at?.toDate?.();
-            if (t && (!o.last || t > o.last)) o.last = t;
-            opens.set(h, o);
-          });
+          members = s.docs.map(d => { const { h, at, uid: u } = d.data(); return { uid: u || d.id, h, at }; });
           renderProfiles(); renderProfileMeta(); renderActs();
         }, e => console.error(e))
       ];
@@ -1613,9 +1612,10 @@
       if (notesUnsub) notesUnsub();
       const box = $('p-notes');
       box.replaceChildren();
-      hasRes = false; paintTabs();
+      hasRes = hasDraft = false; paintTabs();
       notesUnsub = onSnapshot(notesCol(h), s => {
         // Tikai tās, kur nospiests "Rezervēt"; melnraksti ir pie "Darbības".
+        hasDraft = s.docs.some(d => !d.data().saved); renderActs();
         const vs = s.docs.map(d => ({ id: d.id, ...d.data() })).filter(v => v.saved).sort((a, b) => tsMs(b.at) - tsMs(a.at));
         hasRes = vs.length > 0;
         if (!hasRes && panel === 'res') openPanel(''); else paintTabs();
@@ -1641,7 +1641,7 @@
 
     // Zem "Klients redz" divas pogas (lietotāja lēmums 2026-12-16): "Darbības" — visas atvēršanas reizes ar to, ko tajās
     // darīja; "Rezervācijas" — tikai nospiestie "Rezervēt". Atvērta ir viena vai neviena; jaunākais vienmēr augšā.
-    let actsUnsub = null, acts = null, panel = '', hasRes = false;
+    let actsUnsub = null, acts = null, panel = '', hasRes = false, hasDraft = false;
     function paintTabs() {
       const a = $('p-acts-btn'), r = $('p-res-btn');
       a.className = 'btn ' + (panel === 'acts' ? 'btn-dark' : 'btn-line');
@@ -1653,12 +1653,12 @@
     function openPanel(name) {
       if (actsUnsub) { actsUnsub(); actsUnsub = null; }
       acts = null; panel = name;
-      $('p-acts').replaceChildren();
+      $('p-acts-list').replaceChildren(); $('p-acts-del').replaceChildren();
       paintTabs();
       if (panel !== 'acts' || !cur) return;
       actsUnsub = onSnapshot(query(collection(db, 'bkLog', cur.id, 'events'), orderBy('at', 'desc'), limit(1000)), s => {
         acts = s.docs.map(d => d.data()); renderActs();
-      }, e => { console.error(e); $('p-acts').replaceChildren(el('p', 'notes-empty', 'Neizdevās ielādēt.')); });
+      }, e => { console.error(e); $('p-acts-list').replaceChildren(el('p', 'notes-empty', 'Neizdevās ielādēt.')); });
     }
     $('p-acts-btn').addEventListener('click', () => openPanel(panel === 'acts' ? '' : 'acts'));
     $('p-res-btn').addEventListener('click', () => openPanel(panel === 'res' ? '' : 'res'));
@@ -1689,8 +1689,8 @@
       });
     }
     function renderActs() {
-      const box = $('p-acts');
-      if (box.hidden || !acts || !cur) return;
+      const box = $('p-acts-list');
+      if (panel !== 'acts' || !acts || !cur) return;
       const me = auth.currentUser?.uid;
       const card = (ms, info) => { const c = el('div', 'note-v'); c.append(el('div', 'when', [fmtDate(new Date(ms)), ...info].filter(Boolean).join(' · '))); return c; };
       const hm = ms => { const d = new Date(ms); return pad(d.getHours()) + ':' + pad(d.getMinutes()); };
@@ -1711,12 +1711,43 @@
       }
       // Pirms žurnāla (līdz 2026-12-16) glabājās tikai katras ierīces pēdējā atvēršana.
       const known = new Set(acts.map(a => a.uid));
-      const old = members.filter(m => m.h === cur.id && m.at && !known.has(m.uid)).sort((a, b) => tsMs(b.at) - tsMs(a.at));
+      const old = openedOf(cur.id).filter(m => !known.has(m.uid));
       if (old.length) {
         box.append(el('p', 'acts-old', 'Agrāk (tikai katras ierīces pēdējā atvēršana):'));
         for (const m of old) box.append(card(tsMs(m.at), ['Atvēra piedāvājumu', m.uid === me && 'šis pārlūks']));
       }
-      if (!list.length && !old.length) box.append(el('p', 'notes-empty', 'Vēl nav.'));
+      const none = !list.length && !old.length;
+      if (none) box.append(el('p', 'notes-empty', 'Vēl nav.'));
+      const del = $('p-acts-del');
+      if (none && !hasDraft) del.replaceChildren(); else if (!del.firstChild) del.append(delActsButton());
+    }
+
+    // "Dzēst visas darbības" (lietotāja lēmums 2026-12-16): žurnāls + melnraksti (nerezervētie ķekši un teksti, lai
+    // piedāvājums atkal atveras tukšs) + "Atvērts …" kartiņā → "-". Rezervācijas paliek.
+    async function clearActs(h) {
+      await moveLog(h, null);
+      const b = writeBatch(db);
+      (await getDocs(notesCol(h))).forEach(d => { if (!d.data().saved) b.delete(d.ref); });
+      b.update(doc(db, 'bkKeys', h), { clearedAt: serverTimestamp() });
+      await b.commit();
+    }
+    function delActsButton() {
+      const b = el('button', 'del-link', 'Dzēst visas darbības');
+      b.type = 'button';
+      b.addEventListener('click', () => {
+        const c = el('span', 'confirm', 'Izdzēst visas darbības? Arī nerezervētos ķekšus un tekstus. Rezervācijas paliek.');
+        const yes = el('button', 'yes', 'Jā'), no = el('button', '', 'Nē');
+        yes.type = no.type = 'button';
+        yes.addEventListener('click', async () => {
+          yes.disabled = no.disabled = true;
+          try { await clearActs(cur.id); $('p-acts-del').replaceChildren(); renderActs(); toast('Darbības izdzēstas'); }
+          catch (e) { console.error(e); c.replaceWith(b); if (e.code === 'permission-denied') showRelogin(); else toast('Neizdevās izdzēst'); }
+        });
+        no.addEventListener('click', () => c.replaceWith(b));
+        c.append(yes, no);
+        b.replaceWith(c);
+      });
+      return b;
     }
     // Paroles maiņa — žurnāls pārceļas; profila dzēšana (to = null) — izdzēš. Pa daļām, jo ierakstu var būt daudz.
     async function moveLog(from, to) {
