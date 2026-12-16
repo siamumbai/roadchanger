@@ -862,8 +862,9 @@
 
     // ---------- Datora info loga bildes/video slāņi (2026-12-16) ----------
     // Katra bilde/video izveidojas VIENREIZ un paliek lapā; uzbraucot uz citas pozīcijas, slāņi tikai pārplūst
-    // (agrāk katru reizi veidoja no jauna, un video sākās ar ielādi). Video iet VISU LAIKU, arī neredzami — uzbraucot
-    // redzams tur, kur tas tobrīd ir, nevis no vietas, kur palika (lietotāja lēmums 2026-12-16).
+    // (agrāk katru reizi veidoja no jauna, un video sākās ar ielādi). Video fonā ielādējas un GAIDA pirmajā kadrā;
+    // sākas no paša sākuma, kad uz tā piedāvājuma pirmo reizi uzbrauc (c._go), un pēc tam iet visu laiku, arī
+    // neredzami (lietotāja lēmums 2026-12-16).
     const infoLayers = new Map();
     let layerNow = null, layerZ = 0, layerSeq = 0, layerTimer = 0;
     const infoOpen = () => $('info').classList.contains('in') && !PHONE.matches;
@@ -880,7 +881,7 @@
       }
       return L;
     }
-    const playLayer = L => { for (const c of L._cells) if (c._video) tryPlay(c._v || addVideo(c, c._video.video)); };
+    const playLayer = L => { for (const c of L._cells) if (c._video) { c._go = true; tryPlay(c._v || addVideo(c, c._video.video)); } };
     const hideLayers = keep => { for (const L of infoLayers.values()) if (L !== keep) L.classList.remove('on'); };
     const stopLayers = () => { hideLayers(null); for (const L of infoLayers.values()) for (const c of L._cells) if (c._v) c._v.pause(); };
     async function showLayer(key) {
@@ -903,7 +904,18 @@
       layerTimer = setTimeout(() => hideLayers(layerNow), 260);   // pēc pārplūšanas (0,2 s)
     }
     // Kad lapa jau atvērta (info logs vēl nav redzams), fonā sagatavo visu: vispirms visas bildes, tad video pa vienam.
-    // Video sāk iet jau fonā un vairs neapstājas.
+    // Video uz mirkli palaiž un aptin atpakaļ: pirmais kadrs ir gatavs, un ar hover tas sākas uzreiz un no sākuma.
+    async function warmVideo(c) {
+      const v = addVideo(c, c._video.video), once = ev => new Promise(r => v.addEventListener(ev, r, { once: true }));
+      await Promise.race([once('canplaythrough'), sleep(8000)]);
+      if (c._go) return;
+      const started = once('playing');
+      tryPlay(v);
+      await Promise.race([started, sleep(3000)]);
+      if (c._go) return;
+      v.pause(); v.currentTime = 0;
+      await Promise.race([once('seeked'), sleep(1000)]);
+    }
     let preSeq = 0;
     async function preloadInfo() {
       if (PHONE.matches || !clientCfg || $('client').hidden) return;
@@ -914,11 +926,8 @@
       for (const L of layers) for (const c of L._cells) {
         if (seq !== preSeq || PHONE.matches) return;
         if (!c._video) continue;
-        if (c._v) { tryPlay(c._v); continue; }
-        const v = addVideo(c, c._video.video);
-        const started = new Promise(r => v.addEventListener('playing', r, { once: true }));
-        tryPlay(v);
-        await Promise.race([started, sleep(8000)]);
+        if (c._v) { if (c._go) tryPlay(c._v); continue; }
+        await warmVideo(c);
       }
     }
 
