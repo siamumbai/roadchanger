@@ -240,6 +240,14 @@
     .note-v .txt { white-space: pre-wrap; word-break: break-word; font-size: 0.92rem; line-height: 1.5; color: #2C2416; }
     .note-v.draft { opacity: 0.6; }
     .notes-empty { font-size: 0.88rem; color: #A8916E; }
+    /* "Darbības": katra atvēršanas reize savā kartītē, iekšā — laiks un kas darīts */
+    .a-sub-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; }
+    .a-sub-row .btn { flex: 0 0 auto; }
+    .act { display: grid; grid-template-columns: 2.9rem minmax(0, 1fr); gap: 0.5rem; font-size: 0.88rem; line-height: 1.45; color: #2C2416; padding: 0.1rem 0; }
+    .act .t { color: #A8916E; font-variant-numeric: tabular-nums; }
+    .act .w { overflow-wrap: anywhere; white-space: pre-wrap; }
+    .act.save .w { font-weight: 700; color: #2F6E32; }
+    .acts-old { font-size: 0.82rem; color: #7A5C38; margin: 1.1rem 0 0.5rem; }
 
     /* ---------- Admin: profilu saraksts (kā /scenarijs/ projekti) ---------- */
     .wrap { padding: 2.5rem 3rem 4rem; max-width: 72rem; margin: 0 auto; }
@@ -595,8 +603,12 @@
         <div class="a-head"><h2 class="a-title">Klients redz</h2><button class="btn btn-line btn-sm" id="p-open" type="button">Atvērt</button></div>
         <div id="preview-calc"></div>
         <div class="a-notes">
-          <h3 class="a-sub">Vai vēlaties ko jautāt vai noprecizēt?</h3>
+          <div class="a-sub-row">
+            <h3 class="a-sub">Vai vēlaties ko jautāt vai noprecizēt?</h3>
+            <button class="btn btn-line btn-sm" id="p-acts-btn" type="button" aria-expanded="false">Darbības</button>
+          </div>
           <div id="p-notes"></div>
+          <div id="p-acts" hidden></div>
         </div>
       </div>
     </div>
@@ -620,7 +632,7 @@
     import { initializeApp } from 'https://www.gstatic.com/firebasejs/12.19.0/firebase-app.js';
     import { getAuth, onAuthStateChanged, signInAnonymously, signOut } from 'https://www.gstatic.com/firebasejs/12.19.0/firebase-auth.js';
     import {
-      initializeFirestore, doc, getDoc, setDoc, updateDoc, deleteDoc, collection, query, where, getDocs, onSnapshot, writeBatch, serverTimestamp
+      initializeFirestore, doc, getDoc, setDoc, updateDoc, deleteDoc, collection, query, where, orderBy, limit, getDocs, onSnapshot, writeBatch, serverTimestamp
     } from 'https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore.js';
 
     // Tas pats Firebase projekts, kas /kalendars/ un /scenarijs/.
@@ -1064,7 +1076,18 @@
             row.addEventListener('mousemove', () => hover(it, true));
             row.addEventListener('focusin', () => hover(it, true));
             const cb = row.querySelector('input');
-            cb.addEventListener('change', () => { cb.checked ? order.push(it.id) : untick(it.id); update(); if (opts.onChange) opts.onChange(); });
+            cb.addEventListener('change', () => {
+              const before = [...order];
+              cb.checked ? order.push(it.id) : untick(it.id);
+              update();
+              // update() var noņemt arī citus ("Tikai, ja atzīmēts vēl kas") — žurnālā visi.
+              if (opts.onTick) {
+                const nm = id => (items.find(i => i.id === id) || {}).name || '';
+                for (const id of order) if (!before.includes(id)) opts.onTick(nm(id), true);
+                for (const id of before) if (!order.includes(id)) opts.onTick(nm(id), false);
+              }
+              if (opts.onChange) opts.onChange();
+            });
             rows.set(it.id, row);
             box.appendChild(row);
           }
@@ -1101,7 +1124,7 @@
     // Pozīcija paliek (kur nospiests "Ieiet") — tad pirmā īstā kustība uzreiz skaitās.
     const resetPtr = () => { ptrMoved = false; };
     const clientCalc = makeCalc($('client-calc'), {
-      onHover: showInfo, onChange: () => noteChanged(),
+      onHover: showInfo, onChange: () => noteChanged(), onTick: (name, on) => logAct(on ? 'tick' : 'untick', name),
       canReveal: () => ptrMoved, needsReveal: () => !$('info').classList.contains('in')
     });
     const previewCalc = makeCalc($('preview-calc'));
@@ -1137,11 +1160,33 @@
         clientUnsub = onSnapshot(doc(db, 'bkOffers', h), snap => {
           clientCfg = snap.exists() ? snap.data() : { groups: [] };
           clientCalc.set(clientCfg, first);
-          if (first) { first = false; loadClientNote(h).finally(() => { resetPtr(); show('client'); resolve(); setTimeout(loadMedia, 60); autoReveal(); }); }
+          if (first) { first = false; loadClientNote(h).finally(() => { startLog(h); resetPtr(); show('client'); resolve(); setTimeout(loadMedia, 60); autoReveal(); }); }
           else loadMedia();
         }, err => { if (first) reject(err); else console.error(err); });
       });
     }
+
+    // ---------- Darbību žurnāls (Admin → "Darbības", lietotāja lēmums 2026-12-16) ----------
+    // bkLog/{h}/events/{id} = { t, v, s, n, m, uid, at }: t — darbība, v — vērtība, s — viena atvēršanas reize,
+    // n — secība tajā, m — telefons. Lasa tikai admins. Kļūda žurnālā klientu nekad netraucē.
+    let logH = null, logSid = '', logN = 0, logLast = null;
+    function logAct(t, v = '') {
+      if (!logH || previewMode || !auth.currentUser) return;
+      setDoc(doc(db, 'bkLog', logH, 'events', uid() + uid()), {
+        t, v: String(v).slice(0, 300), s: logSid, n: logN++, m: PHONE.matches, uid: auth.currentUser.uid, at: serverTimestamp()
+      }).catch(e => console.warn('log', e.code || e));
+    }
+    function startLog(h) { logH = h; logSid = uid() + uid(); logN = 0; logLast = noteState(); logAct('open'); }
+    // Teksta lauki — kopā ar melnrakstu (1,5 s pēc pēdējās izmaiņas vai pie "Rezervēt").
+    function logFields(st) {
+      if (!logLast) return;
+      for (const f of ['venue', 'date', 'text', 'call', 'phone']) if (st[f] !== logLast[f]) logAct(f, st[f]);
+      logLast = st;
+    }
+    document.addEventListener('click', e => {
+      const a = e.target.closest?.('#client .info-more');
+      if (a) logAct('more', a.closest('.info')?.querySelector('.info-title')?.textContent || '');
+    });
 
     // ---------- Klienta komentārs / jautājums ----------
     // bkNotes/{h}/versions/{vid} = { text, uid, at, saved }. Rakstot saglabājas automātiski (melnraksts,
@@ -1240,13 +1285,14 @@
     async function writeNote(saved) {
       if (!noteH || !auth.currentUser) return;
       const st = noteState();
+      logFields(st);
       if (nothingToSave(st)) { refreshSaveBtn(); return; }
       // Admina priekšskatījumā viss kā klientam, tikai nekas netiek saglabāts.
       if (previewMode) { if (saved) { lastSaved = st; $('c-note-done').hidden = false; } cNoteState(''); refreshSaveBtn(); return; }
       const id = draftId || uid();
       try {
         await setDoc(doc(db, 'bkNotes', noteH, 'versions', id), { ...st, uid: auth.currentUser.uid, at: serverTimestamp(), saved });
-        if (saved) { draftId = null; lastSaved = st; $('c-note-done').hidden = false; } else draftId = id;
+        if (saved) { draftId = null; lastSaved = st; $('c-note-done').hidden = false; logAct('save', fmt(st.total)); } else draftId = id;
         cNoteState('');
       } catch (e) { console.error(e); cNoteState('Neizdevās saglabāt', true); }
       refreshSaveBtn();
@@ -1348,7 +1394,7 @@
 
     // ---------- Admin: profili ----------
     // Profils = parole. keys: [{ id: h, pw, note, at }]; opens: h → { n, last }.
-    let keys = [], opens = new Map(), unsubs = [];
+    let keys = [], opens = new Map(), members = [], unsubs = [];   // members: [{ uid, h, at }] — katras ierīces pēdējā atvēršana
     let template = null;   // cenas jaunam profilam
     let cur = null;        // atvērtais profils { id, pw, note }
     let cfg = null;        // atvērtā profila cenas
@@ -1499,16 +1545,17 @@
           renderProfiles(); renderProfileMeta();
         }, e => console.error(e)),
         onSnapshot(collection(db, 'bkMembers'), s => {
-          opens = new Map();
+          opens = new Map(); members = [];
           s.forEach(d => {
-            const { h, at } = d.data();
+            const { h, at, uid: u } = d.data();
+            members.push({ uid: u || d.id, h, at });
             const o = opens.get(h) || { n: 0, last: null };
             o.n++;
             const t = at?.toDate?.();
             if (t && (!o.last || t > o.last)) o.last = t;
             opens.set(h, o);
           });
-          renderProfiles(); renderProfileMeta();
+          renderProfiles(); renderProfileMeta(); renderActs();
         }, e => console.error(e))
       ];
       cur = null;
@@ -1535,6 +1582,7 @@
       renderEditor();
       previewCalc.set(cfg, true);
       $('p-del-zone').replaceChildren(delProfileButton());
+      openActs(false);
       watchNotes(h);
       show('profile');
     }
@@ -1566,7 +1614,68 @@
         }
       }, e => console.error(e));
     }
-    function stopNotes() { if (notesUnsub) { notesUnsub(); notesUnsub = null; } }
+    function stopNotes() { if (notesUnsub) { notesUnsub(); notesUnsub = null; } openActs(false); }
+
+    // "Darbības": visas atvēršanas reizes (jaunākā augšā) ar to, ko tajās darīja. Kamēr atvērts, versijas paslēptas.
+    let actsUnsub = null, acts = null;
+    function openActs(open) {
+      if (actsUnsub) { actsUnsub(); actsUnsub = null; }
+      acts = null;
+      $('p-acts').replaceChildren();
+      $('p-acts').hidden = !open; $('p-notes').hidden = open;
+      const b = $('p-acts-btn');
+      b.setAttribute('aria-expanded', open); b.classList.toggle('btn-dark', open); b.classList.toggle('btn-line', !open);
+      if (!open || !cur) return;
+      actsUnsub = onSnapshot(query(collection(db, 'bkLog', cur.id, 'events'), orderBy('at', 'desc'), limit(1000)), s => {
+        acts = s.docs.map(d => d.data()); renderActs();
+      }, e => { console.error(e); $('p-acts').replaceChildren(el('p', 'notes-empty', 'Neizdevās ielādēt.')); });
+    }
+    $('p-acts-btn').addEventListener('click', () => openActs($('p-acts').hidden));
+    const ACT = {
+      open: () => 'Atvēra piedāvājumu', tick: v => 'Ieķeksēja: ' + v, untick: v => 'Izņēma ķeksi: ' + v,
+      venue: v => 'Kāzu vieta: ' + (v || '—'), date: v => 'Kāzu datums: ' + (v ? fmtWed(v) : '—'),
+      text: v => 'Rakstīja: ' + (v ? v + (v.length >= 300 ? '…' : '') : '—'),
+      call: v => 'Vai vēlaties sazvanīties? ' + (v === 'ja' ? 'Jā' : '—'), phone: v => 'Tālruņa numurs: ' + (v || '—'),
+      more: v => 'Uzzināt vairāk: ' + v, save: v => 'Nospieda "Rezervēt" · ' + v
+    };
+    function renderActs() {
+      const box = $('p-acts');
+      if (box.hidden || !acts || !cur) return;
+      const me = auth.currentUser?.uid;
+      const card = (ms, info) => { const c = el('div', 'note-v'); c.append(el('div', 'when', [fmtDate(new Date(ms)), ...info].filter(Boolean).join(' · '))); return c; };
+      const hm = ms => { const d = new Date(ms); return pad(d.getHours()) + ':' + pad(d.getMinutes()); };
+      const visits = new Map();
+      for (const a of acts) { if (!visits.has(a.s)) visits.set(a.s, []); visits.get(a.s).push(a); }
+      const list = [...visits.values()].map(v => v.sort((a, b) => a.n - b.n)).sort((a, b) => tsMs(b[0].at) - tsMs(a[0].at));
+      box.replaceChildren();
+      for (const v of list) {
+        const c = card(tsMs(v[0].at), [v[0].m ? 'telefonā' : 'datorā', v[0].uid === me && 'šis pārlūks']);
+        // Rakstot vienu lauku, saglabājas pa daļām — rāda tikai pēdējo.
+        v.filter((a, i) => !(['venue', 'date', 'text', 'phone'].includes(a.t) && v[i + 1]?.t === a.t)).forEach(a => {
+          const r = el('div', 'act' + (a.t === 'save' ? ' save' : ''));
+          r.append(el('span', 't', hm(tsMs(a.at))), el('span', 'w', (ACT[a.t] || (x => x))(a.v)));
+          c.append(r);
+        });
+        box.append(c);
+      }
+      // Pirms žurnāla (līdz 2026-12-16) glabājās tikai katras ierīces pēdējā atvēršana.
+      const known = new Set(acts.map(a => a.uid));
+      const old = members.filter(m => m.h === cur.id && m.at && !known.has(m.uid)).sort((a, b) => tsMs(b.at) - tsMs(a.at));
+      if (old.length) {
+        box.append(el('p', 'acts-old', 'Agrāk (tikai katras ierīces pēdējā atvēršana):'));
+        for (const m of old) box.append(card(tsMs(m.at), ['Atvēra piedāvājumu', m.uid === me && 'šis pārlūks']));
+      }
+      if (!list.length && !old.length) box.append(el('p', 'notes-empty', 'Vēl nav.'));
+    }
+    // Paroles maiņa — žurnāls pārceļas; profila dzēšana (to = null) — izdzēš. Pa daļām, jo ierakstu var būt daudz.
+    async function moveLog(from, to) {
+      const ds = (await getDocs(collection(db, 'bkLog', from, 'events'))).docs;
+      for (let i = 0; i < ds.length; i += 200) {
+        const b = writeBatch(db);
+        for (const d of ds.slice(i, i + 200)) { if (to) b.set(doc(db, 'bkLog', to, 'events', d.id), d.data()); b.delete(d.ref); }
+        await b.commit();
+      }
+    }
     async function moveNotes(b, from, to) {
       (await getDocs(notesCol(from))).forEach(d => {
         if (to) b.set(doc(db, 'bkNotes', to, 'versions', d.id), d.data());
@@ -1605,6 +1714,8 @@
         await b.commit();
         cur = { ...cur, id: h, pw };
         watchNotes(h);
+        await moveLog(oldId, h).catch(e => console.error(e));
+        openActs(!$('p-acts').hidden);
         $('p-pw').value = pw;
         $('p-pw-save').hidden = true;
         renderProfileMeta();
@@ -1655,6 +1766,7 @@
             await removeMembers(bt, id);
             await moveNotes(bt, id, null);
             await bt.commit();
+            await moveLog(id, null).catch(e => console.error(e));
             stopNotes();
             cur = null;
             show('admin');

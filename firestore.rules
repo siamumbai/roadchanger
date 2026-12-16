@@ -243,6 +243,22 @@ service cloud.firestore {
       allow delete: if scnAdmin();
     }
 
+    // Darbību žurnāls (Admin → "Darbības"): klients tikai pievieno savas darbības, lasa tikai admins.
+    function bkLogOk() {
+      return request.resource.data.keys().hasOnly(['t', 'v', 's', 'n', 'm', 'uid', 'at'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.at == request.time
+        && request.resource.data.t in ['open', 'tick', 'untick', 'venue', 'date', 'text', 'call', 'phone', 'more', 'save']
+        && request.resource.data.v is string && request.resource.data.v.size() <= 300
+        && request.resource.data.s is string && request.resource.data.s.size() <= 40
+        && request.resource.data.n is int
+        && request.resource.data.m is bool;
+    }
+    match /bkLog/{h}/events/{eid} {
+      allow read, write: if scnAdmin();
+      allow create: if bkMemberOf(h) && bkLogOk();
+    }
+
     // bkMembers/{mid}: jaunais mid = {uid}_{h} ({h, uid, at}); vecais mid = {uid} ({h, at}).
     match /bkMembers/{mid} {
       allow read: if scnAdmin() || (anyUser() && (request.auth.uid == mid || resource.data.get('uid', '') == request.auth.uid));
