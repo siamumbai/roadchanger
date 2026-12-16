@@ -233,19 +233,24 @@
     .c-phone { margin-top: 0.75rem; max-width: 18rem; }
     /* Admin: komentāru versijas zem "Klients redz" */
     .a-notes { margin-top: 2rem; }
-    .a-sub { font-family: 'Libre Baskerville', Georgia, serif; font-size: 1.1rem; font-weight: 700; margin-bottom: 0.75rem; }
     .note-v { background: #fff; border: 0.5px solid #E0CCA4; border-radius: 8px; padding: 0.75rem 0.9rem; margin-bottom: 0.6rem; box-shadow: 0 1px 4px rgba(44,36,22,0.05); }
     .note-v .when { font-size: 0.78rem; color: #A8916E; margin-bottom: 0.35rem; }
     .note-v .call { font-size: 0.85rem; color: #6B5035; margin-top: 0.35rem; }
     .note-v .txt { white-space: pre-wrap; word-break: break-word; font-size: 0.92rem; line-height: 1.5; color: #2C2416; }
-    .note-v.draft { opacity: 0.6; }
     .notes-empty { font-size: 0.88rem; color: #A8916E; }
     /* "Darbības": katra atvēršanas reize savā kartītē, iekšā — laiks un kas darīts */
-    .a-sub-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; }
-    .a-sub-row .btn { flex: 0 0 auto; }
+    /* Divas pogas; "Rezervācijas" bāla, līdz klients vismaz vienreiz nospiedis "Rezervēt", tad brūna */
+    .a-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem; margin-bottom: 1rem; }
+    .a-tabs .btn:disabled { opacity: 0.5; cursor: default; border-color: #E0CCA4; }
     .act { display: grid; grid-template-columns: 2.9rem minmax(0, 1fr); gap: 0.5rem; font-size: 0.88rem; line-height: 1.45; color: #2C2416; padding: 0.1rem 0; }
     .act .t { color: #A8916E; font-variant-numeric: tabular-nums; }
     .act .w { overflow-wrap: anywhere; white-space: pre-wrap; }
+    .act .w.ck { display: flex; align-items: flex-start; gap: 0.5rem; }
+    .act .box { flex: 0 0 auto; width: 1.1rem; height: 1.1rem; border-radius: 4px; margin-top: 0.08rem; }
+    .act .box::after { width: 0.3rem; height: 0.56rem; margin-top: -0.1rem; }
+    .act .box.on { background: #B07320; border-color: #B07320; }
+    .act .box.on::after { opacity: 1; }
+    .act s { color: #A8916E; }
     .act.save .w { font-weight: 700; color: #2F6E32; }
     .acts-old { font-size: 0.82rem; color: #7A5C38; margin: 1.1rem 0 0.5rem; }
 
@@ -603,12 +608,12 @@
         <div class="a-head"><h2 class="a-title">Klients redz</h2><button class="btn btn-line btn-sm" id="p-open" type="button">Atvērt</button></div>
         <div id="preview-calc"></div>
         <div class="a-notes">
-          <div class="a-sub-row">
-            <h3 class="a-sub">Vai vēlaties ko jautāt vai noprecizēt?</h3>
-            <button class="btn btn-line btn-sm" id="p-acts-btn" type="button" aria-expanded="false">Darbības</button>
+          <div class="a-tabs">
+            <button class="btn btn-line" id="p-acts-btn" type="button" aria-expanded="false">Darbības</button>
+            <button class="btn btn-line" id="p-res-btn" type="button" aria-expanded="false" disabled>Rezervācijas</button>
           </div>
-          <div id="p-notes"></div>
           <div id="p-acts" hidden></div>
+          <div id="p-notes" hidden></div>
         </div>
       </div>
     </div>
@@ -1177,7 +1182,7 @@
       }).catch(e => console.warn('log', e.code || e));
     }
     function startLog(h) { logH = h; logSid = uid() + uid(); logN = 0; logLast = noteState(); logAct('open'); }
-    // Teksta lauki — kopā ar melnrakstu (1,5 s pēc pēdējās izmaiņas vai pie "Rezervēt").
+    // Teksta lauki — kopā ar melnrakstu vai pie "Rezervēt".
     function logFields(st) {
       if (!logLast) return;
       for (const f of ['venue', 'date', 'text', 'call', 'phone']) if (st[f] !== logLast[f]) logAct(f, st[f]);
@@ -1289,31 +1294,47 @@
       if (nothingToSave(st)) { refreshSaveBtn(); return; }
       // Admina priekšskatījumā viss kā klientam, tikai nekas netiek saglabāts.
       if (previewMode) { if (saved) { lastSaved = st; $('c-note-done').hidden = false; } cNoteState(''); refreshSaveBtn(); return; }
-      const id = draftId || uid();
+      // Stāvokli maina uzreiz, negaidot serveri: ātras izmaiņas pēc kārtas iet tajā pašā melnrakstā, nevis jaunā.
+      const id = draftId || uid(), prevSaved = lastSaved;
+      if (saved) { draftId = null; lastSaved = st; } else draftId = id;
       try {
         await setDoc(doc(db, 'bkNotes', noteH, 'versions', id), { ...st, uid: auth.currentUser.uid, at: serverTimestamp(), saved });
-        if (saved) { draftId = null; lastSaved = st; $('c-note-done').hidden = false; logAct('save', fmt(st.total)); } else draftId = id;
+        if (saved) { if (lastSaved === st && !draftId) $('c-note-done').hidden = false; logAct('save', fmt(st.total)); }
         cNoteState('');
-      } catch (e) { console.error(e); cNoteState('Neizdevās saglabāt', true); }
+      } catch (e) {
+        console.error(e); cNoteState('Neizdevās saglabāt', true);
+        if (saved && lastSaved === st) { lastSaved = prevSaved; draftId = draftId || id; }
+      }
       refreshSaveBtn();
     }
-    function noteChanged() {
+    // Ķeksis, datums, "Jā" — saglabājas UZREIZ (agrāk pēc 1,5 s: aizverot lapu ātrāk, noņemts ķeksis palika datubāzē,
+    // un piedāvājums klientam atvērās ieķeksēts, 2026-12-16). Rakstot — 0,8 s pēc pēdējā burta, vai uzreiz, ja
+    // iziet no lauka, pārslēdz cilni vai aizver lapu.
+    function noteChanged(typing) {
       if (!noteH) return;
       cNoteState('');
       $('c-note-done').hidden = true;
       $('c-note-save').disabled = false;
-      clearTimeout(cNoteTimer);
-      cNoteTimer = setTimeout(() => writeNote(false), 1500);
+      clearTimeout(cNoteTimer); cNoteTimer = null;
+      if (typing === true) cNoteTimer = setTimeout(flushNote, 800); else writeNote(false);
     }
-    $('c-note').addEventListener('input', noteChanged);
-    $('c-phone').addEventListener('input', noteChanged);
-    $('c-venue').addEventListener('input', noteChanged);
+    function flushNote() {
+      if (!cNoteTimer) return;
+      clearTimeout(cNoteTimer); cNoteTimer = null;
+      writeNote(false);
+    }
+    for (const id of ['c-note', 'c-phone', 'c-venue']) {
+      $(id).addEventListener('input', () => noteChanged(true));
+      $(id).addEventListener('change', flushNote);
+    }
+    document.addEventListener('visibilitychange', () => { if (document.hidden) flushNote(); });
+    addEventListener('pagehide', flushNote);
     document.querySelectorAll('.yn [data-call]').forEach(b => b.addEventListener('click', () => {
       setCall(callAns === b.dataset.call ? '' : b.dataset.call);
       if (callAns === 'ja') $('c-phone').focus();
       noteChanged();
     }));
-    $('c-note-save').addEventListener('click', () => { clearTimeout(cNoteTimer); $('c-note-save').disabled = true; writeNote(true); });
+    $('c-note-save').addEventListener('click', () => { clearTimeout(cNoteTimer); cNoteTimer = null; $('c-note-save').disabled = true; writeNote(true); });
 
     // Admin parole → Admin; profila parole → šī profila kalkulators.
     async function enter(pw) {
@@ -1582,7 +1603,7 @@
       renderEditor();
       previewCalc.set(cfg, true);
       $('p-del-zone').replaceChildren(delProfileButton());
-      openActs(false);
+      openPanel('');
       watchNotes(h);
       show('profile');
     }
@@ -1592,14 +1613,16 @@
       if (notesUnsub) notesUnsub();
       const box = $('p-notes');
       box.replaceChildren();
+      hasRes = false; paintTabs();
       notesUnsub = onSnapshot(notesCol(h), s => {
-        const vs = s.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => tsMs(b.at) - tsMs(a.at));
+        // Tikai tās, kur nospiests "Rezervēt"; melnraksti ir pie "Darbības".
+        const vs = s.docs.map(d => ({ id: d.id, ...d.data() })).filter(v => v.saved).sort((a, b) => tsMs(b.at) - tsMs(a.at));
+        hasRes = vs.length > 0;
+        if (!hasRes && panel === 'res') openPanel(''); else paintTabs();
         box.replaceChildren();
-        if (!vs.length) { box.append(el('p', 'notes-empty', 'Vēl nav.')); return; }
         for (const v of vs) {
-          const c = el('div', 'note-v' + (v.saved ? '' : ' draft'));
-          const when = v.at && v.at.toDate ? fmtDate(v.at.toDate()) : '';
-          c.append(el('div', 'when', when + (v.saved ? '' : ' · nav nospiests "Rezervēt"')));
+          const c = el('div', 'note-v');
+          c.append(el('div', 'when', v.at && v.at.toDate ? fmtDate(v.at.toDate()) : ''));
           if (v.venue) c.append(el('div', 'call', 'Kāzu vieta: ' + v.venue));
           if (v.date) c.append(el('div', 'call', 'Kāzu datums: ' + fmtWed(v.date)));
           if (v.text) c.append(el('div', 'txt', v.text));
@@ -1614,30 +1637,57 @@
         }
       }, e => console.error(e));
     }
-    function stopNotes() { if (notesUnsub) { notesUnsub(); notesUnsub = null; } openActs(false); }
+    function stopNotes() { if (notesUnsub) { notesUnsub(); notesUnsub = null; } openPanel(''); }
 
-    // "Darbības": visas atvēršanas reizes (jaunākā augšā) ar to, ko tajās darīja. Kamēr atvērts, versijas paslēptas.
-    let actsUnsub = null, acts = null;
-    function openActs(open) {
+    // Zem "Klients redz" divas pogas (lietotāja lēmums 2026-12-16): "Darbības" — visas atvēršanas reizes ar to, ko tajās
+    // darīja; "Rezervācijas" — tikai nospiestie "Rezervēt". Atvērta ir viena vai neviena; jaunākais vienmēr augšā.
+    let actsUnsub = null, acts = null, panel = '', hasRes = false;
+    function paintTabs() {
+      const a = $('p-acts-btn'), r = $('p-res-btn');
+      a.className = 'btn ' + (panel === 'acts' ? 'btn-dark' : 'btn-line');
+      r.className = 'btn ' + (panel === 'res' ? 'btn-dark' : hasRes ? 'btn-brown' : 'btn-line');
+      r.disabled = !hasRes;
+      a.setAttribute('aria-expanded', panel === 'acts'); r.setAttribute('aria-expanded', panel === 'res');
+      $('p-acts').hidden = panel !== 'acts'; $('p-notes').hidden = panel !== 'res';
+    }
+    function openPanel(name) {
       if (actsUnsub) { actsUnsub(); actsUnsub = null; }
-      acts = null;
+      acts = null; panel = name;
       $('p-acts').replaceChildren();
-      $('p-acts').hidden = !open; $('p-notes').hidden = open;
-      const b = $('p-acts-btn');
-      b.setAttribute('aria-expanded', open); b.classList.toggle('btn-dark', open); b.classList.toggle('btn-line', !open);
-      if (!open || !cur) return;
+      paintTabs();
+      if (panel !== 'acts' || !cur) return;
       actsUnsub = onSnapshot(query(collection(db, 'bkLog', cur.id, 'events'), orderBy('at', 'desc'), limit(1000)), s => {
         acts = s.docs.map(d => d.data()); renderActs();
       }, e => { console.error(e); $('p-acts').replaceChildren(el('p', 'notes-empty', 'Neizdevās ielādēt.')); });
     }
-    $('p-acts-btn').addEventListener('click', () => openActs($('p-acts').hidden));
-    const ACT = {
-      open: () => 'Atvēra piedāvājumu', tick: v => 'Ieķeksēja: ' + v, untick: v => 'Izņēma ķeksi: ' + v,
-      venue: v => 'Kāzu vieta: ' + (v || '—'), date: v => 'Kāzu datums: ' + (v ? fmtWed(v) : '—'),
-      text: v => 'Rakstīja: ' + (v ? v + (v.length >= 300 ? '…' : '') : '—'),
-      call: v => 'Vai vēlaties sazvanīties? ' + (v === 'ja' ? 'Jā' : '—'), phone: v => 'Tālruņa numurs: ' + (v || '—'),
-      more: v => 'Uzzināt vairāk: ' + v, save: v => 'Nospieda "Rezervēt" · ' + v
-    };
+    $('p-acts-btn').addEventListener('click', () => openPanel(panel === 'acts' ? '' : 'acts'));
+    $('p-res-btn').addEventListener('click', () => openPanel(panel === 'res' ? '' : 'res'));
+    // Viena darbība: ķeksis / tukšs četrstūris kā cenu lapā, ierakstītais vai izdzēstais teksts, pārējais vārdiem.
+    const FIELD = { venue: 'Kāzu vieta', date: 'Kāzu datums', text: 'Teksts', phone: 'Tālruņa numurs' };
+    function actBody(a, prev) {
+      const w = el('span', 'w');
+      const check = (on, name) => { w.classList.add('ck'); w.append(el('span', 'box' + (on ? ' on' : '')), el('span', '', name)); };
+      if (a.t === 'tick' || a.t === 'untick') check(a.t === 'tick', a.v);
+      else if (a.t === 'call') check(a.v === 'ja', 'Vai vēlaties sazvanīties?');
+      else if (FIELD[a.t]) {
+        const f = v => (a.t === 'date' ? fmtWed(v) : v + (v.length >= 300 ? '…' : ''));
+        w.append(FIELD[a.t] + ': ');
+        if (a.v) w.append(f(a.v)); else { if (prev) w.append(el('s', '', f(prev)), ' '); w.append('izdzēsts'); }
+      }
+      else if (a.t === 'open') w.append('Atvēra piedāvājumu');
+      else if (a.t === 'more') w.append('Uzzināt vairāk: ' + a.v);
+      else if (a.t === 'save') w.append('Rezervēt · ' + a.v);
+      return w;
+    }
+    // Rakstot (vai dzēšot pa burtam) saglabājas pa daļām — starpstāvokļus nerāda, ierakstīto un izdzēsto rāda.
+    function tidyActs(v) {
+      return v.filter((a, i) => {
+        const p = v[i - 1], n = v[i + 1];
+        if (!['venue', 'text', 'phone'].includes(a.t) || n?.t !== a.t) return true;
+        if (a.v && n.v.startsWith(a.v)) return false;                                   // raksta tālāk
+        return !(p?.t === a.t && p.v.startsWith(a.v) && a.v.startsWith(n.v));            // dzēš tālāk
+      });
+    }
     function renderActs() {
       const box = $('p-acts');
       if (box.hidden || !acts || !cur) return;
@@ -1650,12 +1700,13 @@
       box.replaceChildren();
       for (const v of list) {
         const c = card(tsMs(v[0].at), [v[0].m ? 'telefonā' : 'datorā', v[0].uid === me && 'šis pārlūks']);
-        // Rakstot vienu lauku, saglabājas pa daļām — rāda tikai pēdējo.
-        v.filter((a, i) => !(['venue', 'date', 'text', 'phone'].includes(a.t) && v[i + 1]?.t === a.t)).forEach(a => {
+        const prev = {};
+        for (const a of tidyActs(v)) {
           const r = el('div', 'act' + (a.t === 'save' ? ' save' : ''));
-          r.append(el('span', 't', hm(tsMs(a.at))), el('span', 'w', (ACT[a.t] || (x => x))(a.v)));
+          r.append(el('span', 't', hm(tsMs(a.at))), actBody(a, prev[a.t]));
+          prev[a.t] = a.v;
           c.append(r);
-        });
+        }
         box.append(c);
       }
       // Pirms žurnāla (līdz 2026-12-16) glabājās tikai katras ierīces pēdējā atvēršana.
@@ -1715,7 +1766,7 @@
         cur = { ...cur, id: h, pw };
         watchNotes(h);
         await moveLog(oldId, h).catch(e => console.error(e));
-        openActs(!$('p-acts').hidden);
+        openPanel(panel);
         $('p-pw').value = pw;
         $('p-pw-save').hidden = true;
         renderProfileMeta();
