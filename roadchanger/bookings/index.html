@@ -376,8 +376,12 @@
       .info-slot { display: none; }
       .m-info { display: block; margin-top: 3rem; }
       .m-info-title { font-family: 'Libre Baskerville', Georgia, serif; font-size: 1.35rem; font-weight: 700; line-height: 1.3; margin-bottom: 1.25rem; }
-      .m-info-list { display: grid; gap: 1.25rem; }
-      .m-info .info { min-height: 0; opacity: 1; visibility: visible; transform: none; }
+      .m-info-list { display: grid; gap: 2rem; }
+      /* Skaidra kontūra + izteiktāka ēna, lai kartītes nesaplūst ar krēma fonu (2026-12-16) */
+      .m-info .info {
+        min-height: 0; opacity: 1; visibility: visible; transform: none;
+        border: 1px solid #C4A06A; box-shadow: 0 12px 22px -8px rgba(44, 36, 22, 0.28);
+      }
       .m-info .info-body { padding: 1.25rem 1rem 1.35rem; }
       /* Bilde parādās, kad ielādēta; video zem tās — bilde izgaist, kad video tiešām sāk iet */
       .m-info .info-pic { position: relative; }
